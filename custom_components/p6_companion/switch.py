@@ -22,7 +22,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEnt
     add([FilterSwitch(coordinator, key) for key in SWITCH_FILTERS if enabled(key, coordinator.vorlieben_count)])
     setup_model_platform(
         hass, entry, add,
-        lambda c, uid: [FlagSwitch(c, uid, "interessant", "mdi:star"), FlagSwitch(c, uid, "besucht", "mdi:check-decagram")],
+        lambda c, uid: [FlagSwitch(c, uid, "interessant", "p6:nutte"), FlagSwitch(c, uid, "besucht", "p6:penis_geld")],
     )
 
 
