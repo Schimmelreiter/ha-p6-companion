@@ -75,13 +75,13 @@ class Fetcher:
         self.jar: dict[str, list[dict[str, Any]]] = {}
         self.on_cookies: Any = None  # callback(site, changed names) when the sites renew cookies
         self.login: dict[str, dict[str, Any]] = {}  # site -> {"ok": bool, "at": time}: did the site treat us as logged in
-
-    def note_login(self, site: str, ok: bool) -> None:
-        self.login[site] = {"ok": ok, "at": time.time()}
         self._locks: dict[str, asyncio.Lock] = {}
         self._last: dict[str, float] = {}
         self._fs_ready = False
         self.requests = 0
+
+    def note_login(self, site: str, ok: bool) -> None:
+        self.login[site] = {"ok": ok, "at": time.time()}
 
     # ------------------------------------------------------------ throttling
     async def _throttle(self, site: str) -> asyncio.Lock:
