@@ -10,3 +10,9 @@ Fingern
 Alte
 Sprache
 Gibt
+# icon names (p6:nutte, p6:freier, p6:puff, p6:haus, p6:scan) - public on purpose
+nutte
+freier
+puff
+haus
+scan
