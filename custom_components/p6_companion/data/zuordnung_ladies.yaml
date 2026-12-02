@@ -1,0 +1,166 @@
+# P6 Companion – Zuordnung ladies.de -> 6profis-Schema
+#
+# optionen: Eintrag, wie ihn die Anzeige zeigt (klein geschrieben) -> [Kategorie, Eintrag]; ~ = ignorieren.
+#           Die Gruppenüberschriften der Anzeige sind egal. "*" steht für beliebige
+#           Zeichen (wie bei 6profis "E*erl*cken").
+#           Unbekannte Einträge landen in "Sonstiges (nicht zugeordnet)" und erscheinen als
+#           Reparaturhinweis in Home Assistant (die Kurzprofil-Zeile bleibt, wie sie ist).
+#
+# Richtung wie bei 6profis: "bei mir" = am Model, "bei Dir" = am Kunden.
+# ladies "aktiv" = das Model tut es (am Kunden), "passiv" = am Model; "bei Ihm" = am Kunden.
+#
+# Nach dem Ändern: Knopf "Zuordnungen neu laden" oder Dienst p6_companion.reload_mappings.
+
+# Stand der Datei. Eine eigene Fassung in <config>/p6_companion/ ersetzt diese Datei ganz und wird nie
+# überschrieben; ist sie älter als diese, steht ein Hinweis im Log.
+version: 1
+
+optionen:
+  # Verkehr
+  geschlechtsverkehr: [Sonstiges, GV]
+  gv: [Sonstiges, GV]
+  analverkehr: [AV, AV bei mir]
+  av: [AV, AV bei mir]
+  analverkehr bei ihm: [AV, AV bei Dir]
+  av bei ihm: [AV, AV bei Dir]
+  blasen: [Französisch, Französisch]
+  franz.: [Französisch, Französisch]
+  deep throat: [Französisch, DT]
+  e*erl*cken: [Französisch, E*erl*cken]
+  el: [Französisch, E*erl*cken]
+  lecken: [Zärtlichkeiten, Lecken]
+  franz. bei ihr: [Zärtlichkeiten, Lecken]
+  blasen u. lecken zugleich: [Stellungen, "69"]
+  "69": [Stellungen, "69"]
+  t*tt*nf*ck: [Stellungen, Spanisch]
+  spanisch / bv: [Stellungen, Spanisch]
+  facesitting: [Stellungen, Facesitting]
+  fs (facesitting): [Stellungen, Facesitting]
+  flotter dreier (mff): [Stellungen, Dreier]
+  zu dritt (mmf): [Stellungen, Dreier]
+  sw (sandwich): [Stellungen, Sandwich]
+  gs (gruppensex): [Sonstiges, Gangbang]
+  herrenrunde: [Zielgruppe, Gruppen]
+  girlfriendsex: [Zärtlichkeiten, GFE]
+  gf6: [Zärtlichkeiten, GFE]
+  # Zärtlichkeiten
+  zungenküsse: [Zärtlichkeiten, Zungenküssen]
+  zk: [Zärtlichkeiten, Zungenküssen]
+  schmusen, kuscheln: [Zärtlichkeiten, Schmusen]
+  extra langes vorspiel: [Zärtlichkeiten, Schmusen]
+  körperküsse: [Zärtlichkeiten, Körperküssen]
+  # AV
+  zungenanal aktiv: [AV, ZA bei Dir]
+  za aktiv: [AV, ZA bei Dir]
+  zungenanal passiv: [AV, ZA bei mir]
+  za passiv: [AV, ZA bei mir]
+  fingeranal / anal-massagen aktiv: [AV, A-Massage]
+  fa aktiv: [AV, A-Massage]
+  fingeranal / anal-massagen passiv: [AV, Analspiele]
+  fa passiv: [AV, Analspiele]
+  prostata-massage: [AV, A-Massage]
+  # Cumshot
+  gesichtsbesamung passiv: [Cumshot, GB]
+  gb passiv (gesichtsb.): [Cumshot, GB]
+  gesichtsbesamung aktiv: ~
+  körperbesamung passiv: [Cumshot, KB]
+  kb passiv (körperb.): [Cumshot, KB]
+  körperbesamung aktiv: ~
+  # Sekt und Kaviar
+  natursekt aktiv: [Sekt und Kaviar, NS bei Dir]
+  ns aktiv: [Sekt und Kaviar, NS bei Dir]
+  natursekt passiv: [Sekt und Kaviar, NS bei mir]
+  ns passiv: [Sekt und Kaviar, NS bei mir]
+  kaviar aktiv: [Sekt und Kaviar, KV bei Dir]
+  kv aktiv: [Sekt und Kaviar, KV bei Dir]
+  kaviar passiv: [Sekt und Kaviar, KV bei mir]
+  kv passiv: [Sekt und Kaviar, KV bei mir]
+  # Massagen
+  erotische massagen: [Massage, Erotische Massage]
+  erotische massage: [Massage, Erotische Massage]
+  handentspannung: [Massage, Handmassage]
+  he (handentsp.): [Massage, Handmassage]
+  body-to-body-massage: [Massage, Body to Body]
+  body-to-body m.: [Massage, Body to Body]
+  ganzkörpermassage: [Massage, Ganzkörpermassage]
+  ganzkörperm.: [Massage, Ganzkörpermassage]
+  intim-massagen: [Massage, Handmassage]
+  intim-massage: [Massage, Handmassage]
+  öl-massage: [Massage, Öl-Massage]
+  tantra-massage: [Massage, Tantra Massage]
+  nuru-massage: [Massage, Nuru Massage]
+  thai-massage: [Massage, Thai Massage]
+  po-massage: [Massage, Po-Massage]
+  synchron-/duo-m.: [Massage, 4-Hand Massage]
+  pärchen-massage: [Zielgruppe, Paare]
+  nur massage: [Sonstiges, kein GV / OV]
+  # Fetisch / Softbizarr
+  dominante bizarr-spielchen: [SM, Sklavenbeh.]
+  dominant: [SM, Sklavenbeh.]
+  devot: [SM, Devot (Kunde dominant)]
+  fessel-spielchen aktiv: [SM, Bondage]
+  fessel-spielchen passiv: [SM, Bondage]
+  fesselspiele aktiv: [SM, Bondage]
+  fesselspiele passiv: [SM, Bondage]
+  brustwarzen-spiele aktiv: [SM, Brustwarzenfolter]
+  brustwarzen-spiele passiv: [SM, Brustwarzenfolter]
+  fetisch-spielchen: [SM, Fetisch]
+  leichte erziehung: [SM, Erziehung]
+  leichte erz.: [SM, Erziehung]
+  sanfte schläge: [SM, Spanking]
+  sanfte schl.: [SM, Spanking]
+  rollenspiele: [SM, Rollenspiele]
+  ff aktiv: [Sonstiges, FF]
+  ff passiv: [Sonstiges, FF]
+  # Kleidung
+  latex: [Kleidung, Latex]
+  lack u. leder: [Kleidung, Lack & Leder]
+  lack, leder u. latex: [Kleidung, Lack & Leder]
+  strapserotik: [Kleidung, Nylon & Strapse]
+  nylonerotik: [Kleidung, Nylon & Strapse]
+  # Sonstiges
+  masturbation: [Sonstiges, Masturbation]
+  mast.: [Sonstiges, Masturbation]
+  duschservice: [Sonstiges, Badespaß]
+  badeservice: [Sonstiges, Badespaß]
+  dusch-/badeservice: [Sonstiges, Badespaß]
+  gekonnter striptease: [Sonstiges, Striptease]
+  fuß- / schuherotik: [Sonstiges, Schuh- und Fußer.]
+  fuß-/schuherotik: [Sonstiges, Schuh- und Fußer.]
+  verbalerotik: [Sonstiges, Dirty Talk]
+  dildospiele aktiv: [Sonstiges, Toys]
+  dildospiele passiv: [Sonstiges, Toys]
+  ds aktiv: [Sonstiges, Toys]
+  ds passiv: [Sonstiges, Toys]
+  fingerspiele aktiv: [Sonstiges, Fingerspiele]
+  fingerspiele passiv: [Sonstiges, Fingerspiele]
+  intimrasur: [Sonstiges, Intimrasur]
+  squirting: [Sonstiges, Squirting]
+  lesboshow / duo: [Sonstiges, Bi-Spiele]
+  ls/duo (lesboshow): [Sonstiges, Bi-Spiele]
+  fotos/videos möglich: [Sonstiges, Foto / Film]
+  outdoor-erotik: [Escort, Outdoor]
+  # Escort / Treffen / Zielgruppe
+  escortservice: [Escort, Begleitungen]
+  begleitservice: [Escort, Begleitungen]
+  wochenend-service: [Escort, Begleitungen]
+  wochenende: [Escort, Begleitungen]
+  frivoles ausgehen: [Escort, Begleitungen]
+  urlaubsbegleitung: [Escort, Begleitungen]
+  messebegleitung: [Escort, Begleitungen]
+  swingerclub-begl.: [Escort, Begleitungen]
+  gastrobegleitung: [Escort, Dinnerdate]
+  übernacht. b. gast: [Escort, Übernachtung]
+  pärchenbesuche: [Zielgruppe, Paare]
+  hausbesuche: [Escort, Hausbesuche]
+  hotelbesuche: [Escort, Hotelbesuche]
+  bürobesuche: [Escort, Büroservice]
+  parkplatz-treffen: [Escort, Autodate]
+  besuchbar: [Escort, InCall / besuchbar]
+  "service: regional verfügbar": ~
+  mit termin: ~
+  ohne termin: ~
+  herren: [Zielgruppe, Herren]
+  damen: [Zielgruppe, Damen]
+  paare: [Zielgruppe, Paare]
+  menschen mit behinderung: [Zielgruppe, Behinderte]

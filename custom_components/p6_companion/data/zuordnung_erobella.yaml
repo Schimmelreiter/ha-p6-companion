@@ -1,0 +1,111 @@
+# P6 Companion – Zuordnung erobella.com -> 6profis-Schema
+#
+# optionen: Dienst, wie ihn erobella zeigt (klein geschrieben) -> [Kategorie, Eintrag]; ~ = ignorieren.
+#           Eine vorangestellte Abkürzung ("NS - ", "GF - ") darf fehlen; "*" steht für beliebige Zeichen.
+#           Unbekannte Dienste landen in "Sonstiges (nicht zugeordnet)" und erscheinen als
+#           Reparaturhinweis in Home Assistant.
+#
+# Richtung wie bei 6profis: "bei mir" = am Model, "bei Dir" = am Kunden.
+# erobella "aktiv" = das Model tut es (am Kunden), "passiv" = am Model.
+#
+# Nach dem Ändern: Knopf "Zuordnungen neu laden" oder Dienst p6_companion.reload_mappings.
+
+# Stand der Datei. Eine eigene Fassung in <config>/p6_companion/ ersetzt diese Datei ganz und wird nie
+# überschrieben; ist sie älter als diese, steht ein Hinweis im Log.
+version: 1
+
+optionen:
+  "69": [Stellungen, "69"]
+  abendbegleitung: [Escort, Begleitungen]
+  urlaubsbegleitung: [Escort, Begleitungen]
+  übernachtungsgast: [Escort, Übernachtung]
+  hostess: ~
+  sonderwünsche auf anfrage: ~
+  fa - fat admirer: ~
+  fat admirer: ~
+  paarbesuche: [Zielgruppe, Paare]
+  # Französisch
+  blowjob: [Französisch, Französisch]
+  französisch aktiv: [Französisch, Französisch]
+  deep throat: [Französisch, DT]
+  hoden lecken: [Französisch, E*erl*cken]
+  französisch passiv: [Zärtlichkeiten, Lecken]
+  # Verkehr, Stellungen
+  geschlechtsverkehr: [Sonstiges, GV]
+  analverkehr: [AV, AV bei mir]
+  after lecken: [AV, ZA bei Dir]
+  rimjob aktiv: [AV, ZA bei Dir]
+  rimjob passiv: [AV, ZA bei mir]
+  doggy: [Stellungen, Doggy]
+  doppel-penetration: [Stellungen, Sandwich]
+  dreier (2 frauen): [Stellungen, Dreier]
+  fs facesitting: [Stellungen, Facesitting]
+  facesitting: [Stellungen, Facesitting]
+  "*t*tt*nf*ck": [Stellungen, Spanisch]
+  gangbang: [Sonstiges, Gangbang]
+  # Cumshot
+  gesichtsbesamung: [Cumshot, GB]
+  körperbesamung: [Cumshot, KB]
+  # Zärtlichkeiten
+  zungenküsse: [Zärtlichkeiten, Zungenküssen]
+  girlfriend-sex: [Zärtlichkeiten, GFE]
+  kuscheln: [Zärtlichkeiten, Schmusen]
+  gefühlvoller sex: [Zärtlichkeiten, Schmusen]
+  extra langes vorspiel: [Zärtlichkeiten, Schmusen]
+  # Massage
+  erotische massage: [Massage, Erotische Massage]
+  ganzkörpermassage: [Massage, Ganzkörpermassage]
+  handentspannung: [Massage, Handmassage]
+  intimmassage: [Massage, Handmassage]
+  nuru massage: [Massage, Nuru Massage]
+  po massage: [Massage, Po-Massage]
+  tantra massage: [Massage, Tantra Massage]
+  thai massage: [Massage, Thai Massage]
+  # Sekt und Kaviar
+  natursekt aktiv: [Sekt und Kaviar, NS bei Dir]
+  natursekt passiv: [Sekt und Kaviar, NS bei mir]
+  kaviar aktiv: [Sekt und Kaviar, KV bei Dir]
+  kaviar passiv: [Sekt und Kaviar, KV bei mir]
+  # SM
+  bdsm: [SM, SM]
+  soft-dominate spielchen: [SM, SM]
+  fetisch: [SM, Fetisch]
+  domina: [SM, Sklavenbeh.]
+  dominant: [SM, Sklavenbeh.]
+  unterwerfung: [SM, Devot (Kunde dominant)]
+  erniedrigung: [SM, Erniedrigung]
+  anspucken: [SM, Spucken]
+  choking: [SM, Atemkontrolle]
+  würgen: [SM, Atemkontrolle]
+  cbt: [SM, CBT]
+  penis- und hodenfolter: [SM, CBT]
+  fesselspiele aktiv: [SM, Bondage]
+  fesselspiele passiv: [SM, Bondage]
+  nippelspiele: [SM, Brustwarzenfolter]
+  peitschen: [SM, Peitsche]
+  spanking aktiv: [SM, Spanking]
+  spanking passiv: [SM, Spanking]
+  rollenspiele: [SM, Rollenspiele]
+  strap-on: [SM, Umschnalldildo]
+  pet play: [SM, Pet Play]
+  toilettenerziehung aktiv: [SM, Toilettenerziehung]
+  tv erziehung aktiv: [SM, TV-Training]
+  # Kleidung
+  lack, leder und latex: [Kleidung, Lack & Leder]
+  # Sonstiges
+  baden/duschen: [Sonstiges, Badespaß]
+  dirty talk: [Sonstiges, Dirty Talk]
+  dildospiele aktiv: [Sonstiges, Toys]
+  dildospiele passiv: [Sonstiges, Toys]
+  spielzeuge: [Sonstiges, Toys]
+  fingerspiele: [Sonstiges, Fingerspiele]
+  fisting: [Sonstiges, FF]
+  foto/videoaufnahmen: [Sonstiges, Foto / Film]
+  fußfetisch: [Sonstiges, Schuh- und Fußer.]
+  lesbische spiele: [Sonstiges, Bi-Spiele]
+  masturbation: [Sonstiges, Masturbation]
+  squirten: [Sonstiges, Squirting]
+  striptease: [Sonstiges, Striptease]
+  unberührbar: [Sonstiges, Unberührbar]
+  # Online
+  telefon-sex: [Online, Telefonsex]

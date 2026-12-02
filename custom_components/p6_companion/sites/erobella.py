@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlparse
 
 from ..schema import ListingItem, Profile, norm_value
+from ..mapping import add_offer
 from ..textutil import clean, to_int
 
 if TYPE_CHECKING:
@@ -124,7 +125,7 @@ def _set(prof: Profile, key: str, value: Any) -> None:
         prof.sedcard[key] = value
 
 
-def parse_profile(html: str) -> Profile:
+def parse_profile(html: str, maps: Mappings | None = None) -> Profile:
     user = context_value(html, "preFetchedUser")
     if not isinstance(user, dict) or not user.get("id"):
         return Profile(gone=True)
@@ -147,7 +148,7 @@ def parse_profile(html: str) -> Profile:
         prof.sedcard["empfang"] = emp
     for s in user.get("services") or []:
         if title := clean(s.get("title") or ""):
-            prof.add("Service", title)
+            add_offer(prof, maps, SITE, title, "Service")
     if about := clean(feats.get("about_me") or ""):
         prof.beschreibung = about[:3000]
     if any(r.get("title") == "venue" for r in user.get("roles") or []):
@@ -215,4 +216,4 @@ class Erobella:
             return Profile(gone=True)
         if status >= 400:
             raise RuntimeError(f"erobella: HTTP {status}")
-        return parse_profile(html)
+        return parse_profile(html, self.maps)

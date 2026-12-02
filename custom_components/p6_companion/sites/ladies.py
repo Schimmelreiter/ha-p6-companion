@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlparse
 
 from ..schema import ListingItem, Profile, norm_value
+from ..mapping import add_offer
 from ..textutil import clean, kontakte, section, strip_tags
 
 if TYPE_CHECKING:
@@ -90,7 +91,7 @@ def _ld_person(html: str) -> dict[str, Any]:
     return {}
 
 
-def _kurzprofil(prof: Profile, text: list[str]) -> None:
+def _kurzprofil(prof: Profile, text: list[str], maps: Mappings | None = None) -> None:
     """ "75C", "KF 34", "165 cm", "total rasiert", "osteuropäisch", then offers ("69", "GF6", ...)."""
     s = prof.sedcard
     for raw in text:
@@ -111,10 +112,10 @@ def _kurzprofil(prof: Profile, text: list[str]) -> None:
         elif low in HAUTTYP:
             s["hauttyp"] = HAUTTYP[low]
         elif t:
-            prof.add("Kurzprofil", t)
+            add_offer(prof, maps, SITE, t, "Kurzprofil", report=False)
 
 
-def parse_profile(html: str, url: str = "") -> Profile:
+def parse_profile(html: str, url: str = "", maps: Mappings | None = None) -> Profile:
     prof = Profile()
     person = _ld_person(html)
     if not person and "einzelansicht" not in html:
@@ -132,7 +133,7 @@ def parse_profile(html: str, url: str = "") -> Profile:
     if str(person.get("gender") or "").lower() == "female":
         prof.sedcard["geschlecht"] = "Girl"
     kp = section(html, 'class="kurzprofil"', ("</div>",), 4000)
-    _kurzprofil(prof, [strip_tags(x) for x in re.findall(r'<span class="profile-element">(.*?)</span>\s*</span>', kp + "</span>", re.S)]
+    _kurzprofil(prof, maps=maps, text=[strip_tags(x) for x in re.findall(r'<span class="profile-element">(.*?)</span>\s*</span>', kp + "</span>", re.S)]
                 or [strip_tags(x) for x in re.findall(r"<span>([^<]+)</span>", kp)])
     # services: groups with a heading and items
     attrs = section(html, 'class="row-anzeige-profil', ('class="row-anzeige-location', '<div class="row-anzeige-'), 60000)
@@ -144,7 +145,7 @@ def parse_profile(html: str, url: str = "") -> Profile:
         if tag == "heading":
             heading = text
         else:
-            prof.add(heading, text)
+            add_offer(prof, maps, SITE, text, heading)
     # house
     loc = section(html, 'class="row-anzeige-location', ('<div class="row-anzeige-', "</section>"), 20000)
     if m := re.search(r'<a class="card-link"[^>]*href="([^"]+)"[^>]*aria-label="([^"]*)"', loc):
@@ -220,7 +221,7 @@ class Ladies:
             return Profile(gone=True)
         if status >= 400:
             raise RuntimeError(f"ladies: HTTP {status}")
-        prof = parse_profile(html, item_url)
+        prof = parse_profile(html, item_url, self.maps)
         if self.fetcher.jar.get(SITE):
             self.fetcher.note_login(SITE, "bilder-ab18." in html)
         return prof

@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import logging
 from pathlib import Path
+import re
 from typing import Any
 
 import yaml
@@ -21,7 +22,10 @@ from .textutil import clean
 _LOGGER = logging.getLogger(__name__)
 
 DATA_DIR = Path(__file__).parent / "data"
-FILES = ("ersetzungen.yaml", "zuordnung_kaufmich.yaml", "zuordnung_kinky.yaml", "gruppen.yaml", "menue.yaml")
+# sites whose offers are mapped by text with a plain "optionen" table
+OPTION_SITES = ("erobella", "ladies")
+FILES = ("ersetzungen.yaml", "zuordnung_kaufmich.yaml", "zuordnung_kinky.yaml", "gruppen.yaml", "menue.yaml",
+         *(f"zuordnung_{s}.yaml" for s in OPTION_SITES))
 
 UNMAPPED = "Sonstiges (nicht zugeordnet)"
 IGNORE = object()
@@ -141,8 +145,9 @@ class Mappings:
             self.reload_from({}, {}, {}, {})
 
     def reload_from(self, rep: dict, km: dict, kk: dict, dienste: dict, gruppen: dict | None = None,
-                    menue: dict | None = None) -> None:
+                    menue: dict | None = None, sites: dict[str, dict] | None = None) -> None:
         self._apply(rep, km, kk, dienste, gruppen)
+        self._apply_sites(sites or {})
         self.menue = menue or {}
         self.texte = Texte(TEXT_DEFAULTS)
 
@@ -156,6 +161,7 @@ class Mappings:
         )
         self.menue = self._file("menue.yaml")
         self.texte = Texte.load(self.base)
+        self._apply_sites({s: self._file(f"zuordnung_{s}.yaml") for s in OPTION_SITES})
 
     def _file(self, name: str) -> dict[str, Any]:
         if self.base and (self.base / name).exists():
@@ -260,6 +266,34 @@ class Mappings:
         return self.km_tags.get(str(tag))
 
     # ------------------------------------------------------------------- kinky
+    # ------------------------------------------------- erobella, ladies, ...
+    def _apply_sites(self, files: dict[str, dict]) -> None:
+        self.site_options: dict[str, dict[str, Any]] = {s: _lower_keys(f.get("optionen")) for s, f in files.items()}
+        # keys with "*" are patterns ("e*erl*cken"), tried after the exact keys
+        self._site_patterns = {s: [(re.compile("^" + ".*".join(map(re.escape, k.split("*"))) + "$"), v)
+                                   for k, v in t.items() if "*" in k] for s, t in self.site_options.items()}
+
+    def site_option(self, site: str, text: str) -> tuple[str, str] | object | None:
+        """(category, item) | IGNORE | None (=unmapped) for an offer of a site with an "optionen" table.
+
+        Tried as written and without a leading abbreviation ("NS - Natursekt aktiv" -> "natursekt aktiv").
+        """
+        table = self.site_options.get(site) or {}
+        label = clean(text).lower()
+        keys = (label, re.sub(r"^[a-z0-9/]{1,6}\s+-\s+", "", label))
+        hit = next((table[k] for k in keys if k in table), None)
+        found = any(k in table for k in keys)
+        if not found:
+            for rx, target in self._site_patterns.get(site, []):
+                if any(rx.match(k) for k in keys):
+                    hit, found = target, True
+                    break
+        if not found:
+            return None
+        if not hit:
+            return IGNORE
+        return str(hit[0]), str(hit[1])
+
     def kk_value(self, text: str) -> str:
         text = clean(text)
         return str(self.kk_values.get(text.lower(), text))
@@ -280,10 +314,33 @@ class Mappings:
     def mapped_items(self) -> dict[str, set[str]]:
         """All (category -> items) the mapping files can produce."""
         out: dict[str, set[str]] = {}
-        for target in list(self.km_services.values()) + list(self.kk_options.values()):
+        site_targets = [t for table in getattr(self, "site_options", {}).values() for t in table.values()]
+        for target in list(self.km_services.values()) + list(self.kk_options.values()) + site_targets:
             if target:
                 out.setdefault(str(target[0]), set()).add(str(target[1]))
         for rule in self.km_traits.values():
             if rule.get("kategorie"):
                 out.setdefault(rule["kategorie"], set()).update(str(v) for v in (rule.get("werte") or {}).values())
         return out
+
+
+def add_offer(prof: Any, maps: Mappings | None, site: str, text: str, raw_category: str, report: bool = True) -> None:
+    """Add an offer of a site with an "optionen" table to the profile's preferences.
+
+    Mapped: under its 6profis category; ignored (~): left out; unknown: under "Sonstiges (nicht zugeordnet)"
+    and reported (report=False: kept under raw_category instead). Without mappings (tests): raw_category.
+    """
+    if maps is None:
+        prof.add(raw_category, text)
+        return
+    target = maps.site_option(site, text)
+    if target is IGNORE:
+        return
+    if target is None:
+        if report:
+            prof.add(UNMAPPED, text)
+            prof.unmapped.append(text)
+        else:
+            prof.add(raw_category, text)
+        return
+    prof.add(target[0], target[1])

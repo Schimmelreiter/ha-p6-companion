@@ -64,7 +64,7 @@ from .const import (
 from .fetch import ChallengeError, Fetcher
 from .mapping import Mappings, outdated_user_files
 from .render import TABUS
-from .schema import FIELDS, SIXPROFIS_CATALOG, ListingItem, Profile, category_rank, norm_value
+from .schema import CATEGORY_ORDER, FIELDS, SIXPROFIS_CATALOG, ListingItem, Profile, category_rank, norm_value
 from .sites.kaufmich import Kaufmich
 from .sites.erobella import Erobella
 from .sites.eronity import Eronity
@@ -197,6 +197,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             self.db["profil_stand"] = PROFIL_STAND
         self.fetcher.on_cookies = self._cookies_renewed
         self.search_state = self.db["searches"]
+        self._remap_unmapped()  # stored profiles follow the current mapping files
         self._unsub_tick = async_track_time_interval(self.hass, self._profile_tick, PROFILE_TICK)
 
     @callback
@@ -618,40 +619,56 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         return rec.get("distanz_profil")
 
     def _remap_unmapped(self) -> None:
-        """After new mappings: move kinky options that are mapped now out of "not assigned" in stored profiles."""
-        from .mapping import IGNORE
+        """After new mappings: move options that are mapped now out of "not assigned" in stored profiles.
 
-        fallback = self.maps.kk_fallback
+        kinky: by its own table. erobella, ladies: by their "optionen" tables; profiles stored before these
+        tables existed (offers under the site's own headings such as "Service") are converted as well.
+        """
+        from .mapping import IGNORE, OPTION_SITES, UNMAPPED
+
         changed = False
         for rec in self.models.values():
+            site = rec.get("site")
             prof = rec.get("profile") or {}
-            if rec.get("site") != "kinky" or not prof.get("unmapped"):
+            vor = prof.get("vorlieben")
+            if not vor or site not in ("kinky", *OPTION_SITES):
                 continue
-            vor = prof.setdefault("vorlieben", {})
-            for label in list(prof["unmapped"]):
-                target = self.maps.kk_option(label)
-                if target is None:
-                    continue
-                prof["unmapped"].remove(label)
-                if label in vor.get(fallback, []):
-                    vor[fallback].remove(label)
-                    if not vor[fallback]:
-                        vor.pop(fallback)
-                extra = (prof.get("aufpreise") or {}).pop(f"{fallback}|{label}", None)
+            if site == "kinky":
+                fallback, lookup = self.maps.kk_fallback, self.maps.kk_option
+                raw = [(fallback, label) for label in prof.get("unmapped") or []]
+            else:
+                fallback = UNMAPPED
+                lookup = lambda text, site=site: self.maps.site_option(site, text)  # noqa: E731
+                raw = [(cat, item) for cat, items in vor.items()
+                       if cat not in CATEGORY_ORDER and cat != "Kurzprofil" or cat == UNMAPPED for item in items]
+            for cat, label in raw:
+                target = lookup(label)
+                if target is None and cat == fallback:
+                    continue  # still unknown
+                vor[cat].remove(label)
+                if not vor[cat]:
+                    vor.pop(cat)
+                if label in (prof.get("unmapped") or []):
+                    prof["unmapped"].remove(label)
+                extra = (prof.get("aufpreise") or {}).pop(f"{cat}|{label}", None)
+                if target is None:  # an old raw heading, unknown: not assigned
+                    target = (fallback, label)
+                    prof.setdefault("unmapped", []).append(label)
                 if target is not IGNORE:
-                    cat, item = target
-                    if item not in vor.setdefault(cat, []):
-                        vor[cat].append(item)
+                    tcat, item = target
+                    if item not in vor.setdefault(tcat, []):
+                        vor[tcat].append(item)
                     if extra:
-                        prof["aufpreise"][f"{cat}|{item}"] = extra
+                        prof["aufpreise"][f"{tcat}|{item}"] = extra
                 changed = True
         if changed:
+            self.invalidate()
             self._schedule_save()
             self._report_unmapped()
 
     @callback
     def _report_unmapped(self) -> None:
-        for site in ("kaufmich", "kinky"):
+        for site in ("kaufmich", "kinky", "erobella", "ladies"):
             values = sorted({
                 v for rec in self.models.values() if rec["site"] == site
                 for v in ((rec.get("profile") or {}).get("unmapped") or [])
