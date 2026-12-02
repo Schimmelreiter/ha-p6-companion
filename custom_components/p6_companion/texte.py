@@ -43,6 +43,10 @@ def _read(path: Path) -> dict[str, str]:
         return {}
 
 
+# read once when the module is imported (Home Assistant imports integrations in an executor)
+DEFAULTS = _read(DEFAULT_FILE)
+
+
 class Texte:
     """Merged texts: defaults, then the user's file."""
 
@@ -54,7 +58,7 @@ class Texte:
     @classmethod
     def load(cls, user_dir: Path | None) -> Texte:
         """Blocking I/O: read the defaults and the user's file."""
-        texte = cls(_read(DEFAULT_FILE), _read(user_dir / USER_FILE) if user_dir else {})
+        texte = cls(DEFAULTS, _read(user_dir / USER_FILE) if user_dir else {})
         if texte.unknown:
             _LOGGER.warning("Unbekannte Schlüssel in %s: %s", USER_FILE, ", ".join(texte.unknown))
         return texte

@@ -15,7 +15,7 @@ from typing import Any
 import yaml
 
 from .schema import FIELDS
-from .texte import DEFAULT_FILE as TEXTE_FILE, Texte, _read as _read_texts
+from .texte import DEFAULTS as TEXT_DEFAULTS, Texte
 from .textutil import clean
 
 _LOGGER = logging.getLogger(__name__)
@@ -24,10 +24,6 @@ DATA_DIR = Path(__file__).parent / "data"
 FILES = ("ersetzungen.yaml", "zuordnung_kaufmich.yaml", "zuordnung_kinky.yaml", "gruppen.yaml", "menue.yaml")
 
 UNMAPPED = "Sonstiges (nicht zugeordnet)"
-
-
-def _flatten_texts(_data_dir: Path) -> dict[str, str]:
-    return _read_texts(TEXTE_FILE)
 IGNORE = object()
 
 
@@ -148,7 +144,7 @@ class Mappings:
                     menue: dict | None = None) -> None:
         self._apply(rep, km, kk, dienste, gruppen)
         self.menue = menue or {}
-        self.texte = Texte(_flatten_texts(DATA_DIR))
+        self.texte = Texte(TEXT_DEFAULTS)
 
     def reload(self) -> None:
         rep = merge_sections(_load(DATA_DIR / "ersetzungen.yaml"),
