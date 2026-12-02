@@ -301,6 +301,24 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         return out
 
     @staticmethod
+    def _keep_old_images(rec: dict[str, Any], old: list[str]) -> None:
+        """2.11: pictures that drop out of an ad are never forgotten (shown after the current ones)."""
+        def key(u: str) -> str:
+            return dedupe.file_key(u) or cache_key(u)
+        now_keys = {key(u) for u in dedupe.site_images(rec)}
+        alt = list(rec.get("bilder_alt") or [])
+        have = {key(u) for u in alt} | now_keys
+        for u in old:
+            if key(u) not in have:
+                alt.append(u)
+                have.add(key(u))
+        alt = [u for u in alt if key(u) not in now_keys]  # back in the ad: no longer "old"
+        if alt:
+            rec["bilder_alt"] = alt[-MAX_OLD_PICTURES:]
+        else:
+            rec.pop("bilder_alt", None)
+
+    @staticmethod
     def _freshness(rec: dict[str, Any]) -> tuple:
         return (bool(rec.get("listed")), rec.get("last_seen") or rec.get("profile_at") or rec.get("first_seen") or "")
 
@@ -392,11 +410,13 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
                 async_dispatcher_send(self.hass, SIGNAL_NEW_MODEL.format(self.config_entry.entry_id), uid)
             rec = self.models[uid]
             rec["searches"][sub_id] = info
+            old_imgs = dedupe.site_images(rec)
             rec["listing"] = {
                 "name": it.name, "ort": it.ort, "bild": it.bild, "zeitraum": it.zeitraum,
                 "haus": it.haus,
                 **{k: v for k, v in it.extra.items() if v not in (None, "", []) and k != "anwesend"},
             }
+            self._keep_old_images(rec, old_imgs)
             rec["url"] = it.url
             rec["last_seen"] = now.isoformat()
             rec["listed"] = True
@@ -595,7 +615,9 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             return
         self._collect_values(prof)
         self.invalidate(rec["uid"])
+        old_imgs = dedupe.site_images(rec)
         rec["profile"] = prof.to_dict()
+        self._keep_old_images(rec, old_imgs)
         rec["profile_at"] = now.isoformat()
         rec["profile_count"] = rec.get("profile_count", 0) + 1
         if prof.name and rec["profile_count"] == 1:
@@ -1169,7 +1191,9 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         rec = self.models.get(uid)
         if rec is None or not url or (rec.get("listing") or {}).get("bild") == url:
             return False
+        old = dedupe.site_images(rec)
         rec.setdefault("listing", {})["bild"] = url
+        self._keep_old_images(rec, old)
         self.invalidate(uid)
         self.hass.async_create_task(self.async_cache_images(uid))
         self._refresh_selection(data_changed=False)
@@ -1297,6 +1321,7 @@ def _read_cached(path: Path) -> tuple[bytes, str] | None:
 
 
 HASH_PICTURES = 4  # pictures per model that get a fingerprint
+MAX_OLD_PICTURES = 200  # pictures no longer in the ad that are still shown
 
 
 def dhash(data: bytes) -> str | None:

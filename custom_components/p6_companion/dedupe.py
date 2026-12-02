@@ -47,7 +47,8 @@ def site_images(rec: dict[str, Any]) -> list[str]:
     imgs = [str(x.get("url") if isinstance(x, dict) else x) for x in (prof.get("bilder") or [])]
     if not imgs and (rec.get("listing") or {}).get("bild"):
         imgs = [str(rec["listing"]["bild"])]
-    return [u for u in imgs if u]
+    # 2.11: pictures that dropped out of the ad are kept (after the current ones)
+    return [u for u in imgs if u] + [str(u) for u in (rec.get("bilder_alt") or []) if u and u not in imgs]
 
 
 def hash_dist(a: str, b: str) -> int:

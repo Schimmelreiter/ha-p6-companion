@@ -4,6 +4,7 @@ every different picture; joined by hand; eroNity profile photo from the script (
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
+from custom_components.p6_companion import dedupe
 from tests.test_skript import _ask, _setup
 
 OLD = "https://www.kinky.nl/sexdate/111111"
@@ -57,5 +58,13 @@ async def test_gleiches_model(hass: HomeAssistant, hass_client_no_auth) -> None:
     assert c.image_sources(ern) == ["https://www.eronity.com/content/amateur/nity/abc123.jpg"]
     await _ask(client, entry, {"kind": "set", "url": ERN, "bild": "https://evil.example/x.jpg"})
     assert c.image_sources(ern) == ["https://www.eronity.com/content/amateur/nity/abc123.jpg"]
+    # pictures that drop out of an ad are kept (never deleted)
+    old_imgs = dedupe.site_images(old)
+    old["profile"] = {**old["profile"], "bilder": [B]}
+    c._keep_old_images(old, old_imgs)
+    assert dedupe.site_images(old) == [B, A]
+    old["profile"] = {**old["profile"], "bilder": [A, B]}
+    c._keep_old_images(old, [B, A])
+    assert dedupe.site_images(old) == [A, B] and "bilder_alt" not in old
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
