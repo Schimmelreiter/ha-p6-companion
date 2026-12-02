@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.5.3
+// @version      1.5.4
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -389,6 +389,10 @@
     try { localStorage.setItem('p6c_nicks', JSON.stringify(m)); } catch (e) { /* full */ }
   }
   const isMarked = (s) => !!(s && (s.interessant || s.besucht));
+  // Swinger Companion shares the Fickliste status per eroNity nick ("sc_fl_status", Swinger Companion 0.8.20)
+  function scStatus(nick) {
+    try { return (JSON.parse(localStorage.getItem('sc_fl_status') || '{}') || {})[String(nick).toLowerCase()] || null; } catch (e) { return null; }
+  }
 
   // ------------------------------------------------------------------ UI
   // icons: p6:nutte, p6:penis_geld, p6:puff (tools/icons/gen_icons.py); pencil from Material Design Icons (Apache 2.0)
@@ -465,6 +469,20 @@
     });
   }
 
+  // a choice of several buttons: resolves with the value of the button (null: cancelled)
+  function dialogChoice(title, lines, buttons) {
+    return new Promise((resolve) => {
+      const wrap = el('div', { id: 'p6c-dlg' });
+      const close = (v) => { wrap.remove(); resolve(v); };
+      const form = el('form', { onsubmit: (e) => e.preventDefault() },
+        el('strong', { text: title }), ...lines.map((t) => el('p', { text: t, style: 'margin:8px 0' })),
+        el('div', { class: 'p6c-knoepfe' }, ...buttons.map((b) => el('button', { type: 'button', text: b.text, onclick: () => close(b.value) }))));
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) close(null); });
+      wrap.append(form);
+      document.body.append(wrap);
+    });
+  }
+
   const INFO = pageInfo();
   let URL_ = '';
   let NAME = '';
@@ -525,8 +543,18 @@
   }
   async function change(patch) {
     const before = STATE;
+    // eroNity: newly marked here while on the Swinger Companion Fickliste -> keep in both lists / move / cancel
+    let sc;
+    const marks = (patch.interessant || patch.besucht) && !isMarked(before);
+    const st = INFO.eronity && marks && scStatus(NAME);
+    if (st) {
+      sc = await dialogChoice(T('name'), [`${NAME} steht auf der Fickliste des Swinger Companion.`,
+        `„Verschieben“ markiert ${NAME} hier und nimmt sie von der Fickliste.`],
+      [{ text: 'In beiden Listen führen', value: 'beide' }, { text: 'Verschieben', value: 'verschieben' }, { text: T('skript.abbrechen'), value: null }]);
+      if (!sc) return;
+    }
     STATE = await setState(URL_, NAME, patch);
-    afterChange(before);
+    afterChange(before, sc);
     render();
   }
   async function visit() {
@@ -748,11 +776,11 @@
     } catch (e) { toast(e.message); }
     render();
   }
-  function afterChange(before) {
+  function afterChange(before, sc) {
     if (!INFO.eronity) return;
     const marked = isMarked(STATE);
     eronityNicks(NAME, marked);
-    if (marked && !isMarked(before)) document.dispatchEvent(new CustomEvent('p6c-markiert', { detail: JSON.stringify({ nick: NAME }) }));
+    if (marked && !isMarked(before)) document.dispatchEvent(new CustomEvent('p6c-markiert', { detail: JSON.stringify({ nick: NAME, sc }) }));
   }
 
   // ------------------------------------------------------------------ menu

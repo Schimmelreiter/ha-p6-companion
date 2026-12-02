@@ -156,6 +156,16 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   assert.equal(db.models[URL].interessant, true, 'kept in both lists');
   d.dispatchEvent(new w.CustomEvent('sc-fickliste', { detail: JSON.stringify({ nick: 'Anna_1', status: 'want', p6: 'verschieben' }) })); await tick();
   assert.equal(db.models[URL].interessant, false, 'moved');
+  // she is on the Swinger Companion Fickliste: P6 asks first (keep in both / move / cancel)
+  w.localStorage.setItem('sc_fl_status', JSON.stringify({ anna_1: 'want' }));
+  const choose = async (text) => { await tick(); [...d.querySelectorAll('#p6c-dlg button')].find((x) => x.textContent === text).click(); await tick(); await tick(); };
+  seen = null;
+  btn(d, 'Interessant').click(); await choose('Abbrechen');
+  assert.equal(db.models[URL].interessant, false, 'cancelled: not marked');
+  assert.equal(seen, null);
+  btn(d, 'Interessant').click(); await choose('Verschieben');
+  assert.equal(db.models[URL].interessant, true);
+  assert.deepEqual(seen, { nick: 'Anna_1', sc: 'verschieben' }, 'Swinger Companion takes her off its list');
   console.log('ok eronity');
 }
 
