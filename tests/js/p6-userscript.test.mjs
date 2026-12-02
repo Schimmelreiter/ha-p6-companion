@@ -150,6 +150,12 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   d.dispatchEvent(new w.CustomEvent('sc-fickliste', { detail: JSON.stringify({ nick: 'Anna_1', status: 'want' }) })); await tick();
   assert.equal(db.models[URL].interessant, false, 'taken out after confirming');
   assert.ok(!JSON.parse(w.localStorage.getItem('p6c_nicks')).anna_1);
+  // Swinger Companion 0.8.20 asks itself: "beide" keeps the P6 mark, "verschieben" removes it without asking again
+  btn(d, 'Interessant').click(); await tick();
+  d.dispatchEvent(new w.CustomEvent('sc-fickliste', { detail: JSON.stringify({ nick: 'Anna_1', status: 'want', p6: 'beide' }) })); await tick();
+  assert.equal(db.models[URL].interessant, true, 'kept in both lists');
+  d.dispatchEvent(new w.CustomEvent('sc-fickliste', { detail: JSON.stringify({ nick: 'Anna_1', status: 'want', p6: 'verschieben' }) })); await tick();
+  assert.equal(db.models[URL].interessant, false, 'moved');
   console.log('ok eronity');
 }
 

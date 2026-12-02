@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.5.2
+// @version      1.5.3
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -798,7 +798,9 @@
         let d = {};
         try { d = JSON.parse(e.detail || '{}'); } catch (err) { return; }
         if (!d.status || String(d.nick || '').toLowerCase() !== NAME.toLowerCase() || !isMarked(STATE)) return;
-        if (confirm(`${NAME} ist jetzt auf der Fickliste. Aus den P6-Listen (Interessant/Besucht) nehmen?`)) await change({ interessant: false, besucht: false });
+        // Swinger Companion 0.8.20 asks itself (keep in both lists / move / cancel) and says what was chosen
+        if (d.p6 === 'beide') return;
+        if (d.p6 === 'verschieben' || confirm(`${NAME} ist jetzt auf der Fickliste. Aus den P6-Listen (Interessant/Besucht) nehmen?`)) await change({ interessant: false, besucht: false });
       });
     }
   }
