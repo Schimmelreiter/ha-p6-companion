@@ -38,3 +38,32 @@ async def test_tombstones_of_removed_models(hass: HomeAssistant, hass_client_no_
     assert ("sensor", "andere", "x1") in ent_reg.deleted_entities
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_manual_model_stays_linked(hass: HomeAssistant, hass_client_no_auth) -> None:
+    """2.12.2: "profile gone" does not unlink a model added by hand; an unlinked one is linked again."""
+    from custom_components.p6_companion.schema import Profile
+
+    entry = await _setup(hass)
+    client = await hass_client_no_auth()
+    c = entry.runtime_data
+    url = "https://www.eronity.com/profil.php?n=Testfee_X"
+    await _ask(client, entry, {"kind": "set", "url": url, "name": "Testfee_X", "interessant": True})
+    await hass.async_block_till_done()
+    rec = next(r for r in c.models.values() if r["url"] == url)
+    assert rec.get("manual") and rec["site_id"] == "Testfee_X"
+
+    async def gone(*a, **kw):
+        return Profile(gone=True)
+
+    c.sites["eronity"].profile = gone
+    await c._fetch_profile(rec)
+    assert rec["site_id"] == "Testfee_X" and c.db["index"].get("eronity:Testfee_X") == rec["uid"]
+    assert rec["next_profile_at"]
+    # unlinked by an older version: linked again on start
+    rec["site_id"], rec["next_profile_at"], rec["profile_count"] = None, None, 0
+    c.db["index"].pop("eronity:Testfee_X")
+    c._relink_manual()
+    assert rec["site_id"] == "Testfee_X" and c.db["index"]["eronity:Testfee_X"] == rec["uid"] and rec["next_profile_at"]
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

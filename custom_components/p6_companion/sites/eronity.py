@@ -301,11 +301,13 @@ class Eronity:
             return profile_from(item)
         status, html = await self._page(item_url)
         if status in (404, 410):
+            _LOGGER.warning("eroNity %s: HTTP %s – Profil weg", item_url, status)
             return Profile(gone=True)
         if status >= 400:
             raise RuntimeError(f"eroNity: HTTP {status}")
         prof = parse_profile(html, self.maps)
         if prof.gone:
+            _LOGGER.warning("eroNity %s: Seite ohne Profilangaben (%s Zeichen) – Profil weg", item_url, len(html))
             return prof
         if not prof.bilder and item and item.bild:
             prof.bilder = [item.bild]

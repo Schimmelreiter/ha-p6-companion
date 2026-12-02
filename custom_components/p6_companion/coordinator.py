@@ -200,6 +200,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.fetcher.on_cookies = self._cookies_renewed
         self.search_state = self.db["searches"]
         self._remap_unmapped()  # stored profiles follow the current mapping files
+        self._relink_manual()
         self._unsub_tick = async_track_time_interval(self.hass, self._profile_tick, PROFILE_TICK)
         self._schedule_purge(60)
 
@@ -563,6 +564,23 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.hass.async_add_executor_job(shutil.rmtree, folder, True)
         _LOGGER.debug("Model %s (%s) entfernt", uid, rec.get("name"))
 
+    def _relink_manual(self) -> None:
+        """2.12.2: von Hand angelegte Models, die eine falsche „Profil weg“-Meldung von ihrer Adresse gelöst hat
+        (Kennung und Index leer): wieder verbinden und das Profil erneut laden."""
+        now = dt_util.utcnow()
+        for rec in self.models.values():
+            if not rec.get("manual") or rec.get("listed") or rec.get("site_id") or not rec.get("url"):
+                continue
+            site, sid, _ = site_of(rec["url"])
+            key = f"{site}:{sid}"
+            if site != rec.get("site") or not sid or self.db["index"].get(key) not in (None, rec["uid"]):
+                continue
+            rec["site_id"] = sid
+            self.db["index"][key] = rec["uid"]
+            if not rec.get("profile_count"):
+                rec["next_profile_at"] = (now + timedelta(seconds=30)).isoformat()
+            _LOGGER.info("Model %s wieder mit %s verbunden", rec["uid"], rec["url"])
+
     @callback
     def _schedule_purge(self, delay: float) -> None:
         if getattr(self, "_purge_unsub", None):
@@ -660,6 +678,12 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             rec["next_profile_at"] = (now + timedelta(hours=1)).isoformat()
             return
         if prof.gone:
+            if rec.get("manual") and not rec.get("listed"):
+                # 2.12.2: von Hand angelegt – bleibt mit ihrer Adresse verbunden (sonst ging die Zuordnung verloren)
+                _LOGGER.warning("Profil %s (%s) laut Seite nicht (mehr) vorhanden – nächster Versuch in einem Tag",
+                                rec["uid"], rec.get("url"))
+                rec["next_profile_at"] = (now + timedelta(days=1)).isoformat()
+                return
             _LOGGER.debug("Profil %s nicht mehr vorhanden", rec["uid"])
             self._unlist(rec, now)
             return
