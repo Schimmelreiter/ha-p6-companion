@@ -202,3 +202,25 @@ def test_gallery_list_when_profile_shows_fewer() -> None:
                      "image.php?crygid=abc&n=8": VIEWER})
     p = asyncio.run(eronity.Eronity(f, Mappings(None)).profile(eronity.profile_url("Anna_1")))
     assert [b.rsplit("/", 1)[-1] for b in p.bilder] == ["a.jpg", "501-1.jpg", "501-2.jpg", "503-1.jpg", "503-2.jpg", "504-1.jpg", "504-2.jpg"]
+
+
+class SurveyFetcher(FakeFetcher):
+    """The first call of every page answers with a survey page (logged in, no profile)."""
+
+    def __init__(self, pages: dict[str, str]) -> None:
+        super().__init__(pages)
+        self.asked: set[str] = set()
+
+    async def get_page(self, site: str, url: str, **kw):
+        if url not in self.asked:
+            self.asked.add(url)
+            self.calls.append("Befragung")
+            return 200, "<html><a href='index.php?job=logout'>x</a><h1>Wie zufrieden bist Du?</h1></html>"
+        return await super().get_page(site, url, **kw)
+
+
+def test_survey_page_is_no_deleted_profile() -> None:
+    f = SurveyFetcher(_fetcher().pages)
+    p = asyncio.run(eronity.Eronity(f, Mappings(None)).profile(eronity.profile_url("Anna_1")))
+    assert not p.gone and p.sedcard["alter"] == 30
+    assert [b.rsplit("/", 1)[-1] for b in p.bilder] == ["a.jpg", "501-1.jpg", "501-2.jpg"]

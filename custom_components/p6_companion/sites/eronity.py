@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 
 UNMAPPED = "Sonstiges (nicht zugeordnet)"
 MAX_GALLERIES = 40
+RETRIES = 2  # eroNity shows a survey page now and then instead of the page asked for
 MAX_LIST_PAGES = 10
 
 _LOGGER = logging.getLogger(__name__)
@@ -306,6 +307,16 @@ class Eronity:
         if status >= 400:
             raise RuntimeError(f"eroNity: HTTP {status}")
         prof = parse_profile(html, self.maps)
+        for _ in range(RETRIES):
+            if not prof.gone:
+                break
+            # 2.12.3: eroNity zeigt ab und zu statt des Profils eine Befragungsseite – der Link noch einmal hilft
+            status, html = await self._page(item_url)
+            if status in (404, 410):
+                break
+            if status >= 400:
+                raise RuntimeError(f"eroNity: HTTP {status}")
+            prof = parse_profile(html, self.maps)
         if prof.gone:
             _LOGGER.warning("eroNity %s: Seite ohne Profilangaben (%s Zeichen) – Profil weg", item_url, len(html))
             return prof
@@ -339,18 +350,28 @@ class Eronity:
         for gid in ids[:MAX_GALLERIES]:
             if gid not in self._galleries:
                 status, page = await self._page(f"gallery.php?id={gid}")
+                for _ in range(RETRIES):  # 2.12.3: Befragungsseite statt Galerie → noch einmal
+                    if status >= 400 or gallery_owner(page) is not None:
+                        break
+                    status, page = await self._page(f"gallery.php?id={gid}")
                 if status >= 400:
                     continue
                 owner = gallery_owner(page)
                 thumbs = gallery_thumbs(page)
-                if owner is None or owner.lower() != nick.lower() or not thumbs:
+                if owner is None:
+                    continue  # keine Galerieseite bekommen: beim nächsten Abruf wieder
+                if owner.lower() != nick.lower() or not thumbs:
                     self._galleries[gid] = []  # not hers (or empty): not asked again
                     continue
                 folder = re.match(r"/content/galleries/([^/]+)/", thumbs[0])
                 if folder and folder.group(1) not in self._folders and (viewer := gallery_viewer(page)):
-                    st, vhtml = await self._page(viewer)
-                    if st < 400 and (pair := viewer_folders(vhtml)):
-                        self._folders[pair[0]] = pair[1]
+                    for _ in range(RETRIES + 1):  # Befragungsseite statt Bildanzeige → noch einmal
+                        st, vhtml = await self._page(viewer)
+                        if st < 400 and (pair := viewer_folders(vhtml)):
+                            self._folders[pair[0]] = pair[1]
+                            break
+                if folder and folder.group(1) not in self._folders:
+                    continue  # nur Vorschaubilder bekannt: nicht merken, beim nächsten Abruf wieder
                 self._galleries[gid] = [urljoin(BASE, self._big(t)) for t in thumbs]
             out += self._galleries[gid]
         return out
