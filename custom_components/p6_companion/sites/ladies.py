@@ -56,7 +56,8 @@ def parse_listing(html: str) -> list[ListingItem]:
         link = re.search(r'<a class="card-link"[^>]*href="([^"]+)"', block)
         if not link or not AD_RE.search(link.group(1) + "/"):
             continue
-        img = re.search(r'<img class="card-thumb-image"[^>]*src="([^"]+)"', block)
+        tag = re.search(r'<img\b[^>]*\bclass="card-thumb-image"[^>]*>', block)
+        img = re.search(r'\bsrc="([^"]+)"', tag.group(0)) if tag else None
         city = re.search(r'class="card-city[^"]*">([^<]*)<', block)
         name = re.search(r'class="card-name[^"]*">\s*<span>([^<]*)</span>', block)
         house = re.search(r'<a class="card-advert-link[^"]*" href="([^"]+)">([^<]*)</a>', block)

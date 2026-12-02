@@ -43,7 +43,8 @@ erneuert sie selbst.
 `userscripts/p6-companion.user.js` (Tampermonkey, [installieren](https://raw.githubusercontent.com/Schimmelreiter/ha-p6-companion/main/userscripts/p6-companion.user.js)):
 auf Profilseiten von kaufmich, 6profis, kinky, ladies, erobella und eroNity ein Kasten mit **Interessant**, **Besucht …**
 (Datum und Notiz) und **Kommentar**; auf Haus-Seiten (erobella `/bordell/…`, ladies Bordelle/Laufhäuser, 6profis-Haus-Seiten)
-„Als Suche aufnehmen/entfernen“.
+„Als Suche aufnehmen/entfernen“; auf Suchseiten von ladies.de (neben „Suche speichern“) und erobella
+„In P6 Companion übernehmen“.
 
 - Mit Home Assistant: Adresse aus den Optionen der Integration im Tampermonkey-Menü eintragen („Home-Assistant-Adresse …“).
   Alles geht verschlüsselt an die Integration; Texte (`texte.yaml`) und Ersetzungen kommen von dort.
@@ -120,7 +121,8 @@ HACS → Custom repositories → `https://github.com/Schimmelreiter/ha-p6-compan
 `userscripts/p6-companion.user.js` (Tampermonkey, [install](https://raw.githubusercontent.com/Schimmelreiter/ha-p6-companion/main/userscripts/p6-companion.user.js)):
 on profile pages of kaufmich, 6profis, kinky, ladies, erobella and eroNity a box with **Interessant**, **Besucht …**
 (date and note) and **Kommentar**; on house pages (erobella `/bordell/…`, ladies brothels, 6profis house sites)
-"add/remove as search".
+"add/remove as search"; on search pages of ladies.de (next to "Suche speichern") and erobella
+"In P6 Companion übernehmen" (take the search over).
 
 - With Home Assistant: enter the address from the integration's options in the Tampermonkey menu ("Home-Assistant-Adresse …").
   Everything goes encrypted to the integration; texts (`texte.yaml`) and replacements come from there.

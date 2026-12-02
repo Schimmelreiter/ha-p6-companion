@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.2.1
+// @version      1.3.0
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -15,7 +15,7 @@
 // @match        https://*.ac-erotica.de/*
 // @match        https://www.kinky.nl/*
 // @match        https://kinky.nl/*
-// @match        https://www.ladies.de/sex-anzeigen/*
+// @match        https://www.ladies.de/*
 // @match        https://erobella.com/*
 // @match        https://www.erobella.com/*
 // @match        https://www.eronity.com/profil.php*
@@ -35,7 +35,7 @@
 (() => {
   'use strict';
   if (window.top !== window) return;
-  const VER = '1.2.1';
+  const VER = '1.3.0';
   const gm = (k, d) => { try { const v = GM_getValue(k); return v === undefined ? d : v; } catch (e) { return d; } };
   const gs = (k, v) => { try { GM_setValue(k, v); } catch (e) { /* ignore */ } };
 
@@ -51,6 +51,9 @@
     'skript.suche_aufnehmen': 'Als Suche aufnehmen',
     'skript.suche_entfernen': 'Suche entfernen',
     'skript.suche_ist': 'Suche „{name}“',
+    'skript.suche_uebernehmen': 'In P6 Companion übernehmen',
+    'skript.suche_in': 'In P6 Companion: {name}',
+    'skript.suche_name': 'Name der Suche in P6 Companion',
     'skript.datum_frage': 'Datum des Besuchs',
     'skript.notiz_frage': 'Notiz (optional)',
     'skript.speichern': 'Speichern',
@@ -309,13 +312,13 @@
     if (H === 'kinky.nl') return /\/advertenties\/|\/\d{4,}/.test(P) ? { type: 'profil' } : null;
     if (H === 'ladies.de') {
       const m = /^\/sex-anzeigen\/([a-z0-9-]+)\/[a-z0-9-]+-\d{5,}/.exec(P);
-      if (!m) return null;
+      if (!m) return /\/sex-anzeigen(\/|$)/.test(P) ? { type: 'liste', ladies: true } : null;
       return { type: m[1] === 'bordelle-laufhaeuser' ? 'haus' : 'profil' };
     }
     if (H === 'erobella.com') {
       if (/^\/(?:[a-z]{2}\/)?bordell\/[^/]+\/[^/]+\/?$/.test(P)) return { type: 'haus' };
-      const isProfile = [...document.scripts].some((s) => /var pageType = 'profile'/.test(s.textContent || ''));
-      return isProfile ? { type: 'profil' } : null;
+      const type = [...document.scripts].map((s) => /var pageType = '(\w+)'/.exec(s.textContent || '')).find(Boolean);
+      return type && type[1] === 'profile' ? { type: 'profil' } : type && type[1] === 'search' ? { type: 'liste' } : null;
     }
     if (H === 'eronity.com' && q.get('n')) return { type: 'profil', name: q.get('n'), eronity: true };
     return null;
@@ -327,7 +330,17 @@
     const t = (h1 && h1.textContent.trim()) || (og && og.content) || document.title;
     return t.replace(/\s+/g, ' ').trim().slice(0, 80);
   }
-  const pageUrl = () => location.origin + location.pathname + (H === 'eronity.com' ? `?n=${encodeURIComponent(new URLSearchParams(location.search).get('n'))}` : '');
+  function pageUrl() {
+    if (H === 'eronity.com') return `${location.origin}${location.pathname}?n=${encodeURIComponent(new URLSearchParams(location.search).get('n'))}`;
+    if (INFO && INFO.type === 'liste') {
+      // a search: keep its filters, drop the page number (the integration reads all pages)
+      const q = new URLSearchParams(location.search);
+      q.delete('page');
+      const qs = q.toString();
+      return location.origin + location.pathname.replace(/\/seite-\d+\/?$/, '') + (qs ? '?' + qs : '');
+    }
+    return location.origin + location.pathname;
+  }
   const normUrl = (u) => { try { const x = new URL(u); return 'https://' + x.hostname.toLowerCase().replace(/^www\./, '') + (x.pathname.replace(/\/+$/, '') || '/') + x.search; } catch (e) { return u; } };
 
   // ------------------------------------------------------------------ state: Home Assistant or local
@@ -482,7 +495,12 @@
       if (!box.classList.contains('p6c-inline')) kids.push(el('span', { class: 'p6c-zu', text: '×', title: 'ausblenden', onclick: () => box.remove() }));
     }
     if (ERR) kids.push(el('div', { class: 'p6c-fehler', text: ERR }));
-    if (INFO.type === 'haus') {
+    if (INFO.type === 'liste') {
+      if (!onHa) { box.remove(); return; }  // searches need Home Assistant
+      if (INFO.ladies && placeLadiesButton(s)) { box.remove(); return; }
+      kids.push(el('div', { class: 'p6c-stand', text: s.search ? T('skript.suche_ist', { name: s.search }) : '' }));
+      kids.push(knopf('puff', s.search ? T('skript.suche_entfernen') : T('skript.suche_uebernehmen'), !!s.search, toggleSearch));
+    } else if (INFO.type === 'haus') {
       kids.push(el('div', { class: 'p6c-stand', text: s.search ? T('skript.suche_ist', { name: s.search }) : '' }));
       if (onHa) kids.push(knopf('puff', s.search ? T('skript.suche_entfernen') : T('skript.suche_aufnehmen'), !!s.search, toggleSearch));
     } else {
@@ -518,9 +536,28 @@
     const t = prompt(T('skript.kommentar'), (STATE && STATE.kommentar) || '');
     if (t !== null) await change({ kommentar: t });
   }
+  function placeLadiesButton(s) {
+    // ladies.de: next to its own "Suche speichern", in the same style
+    const save = document.getElementById('save-filter-options-button');
+    if (!save) return false;
+    let b = document.getElementById('p6c-suche');
+    if (!b) {
+      b = el('button', { id: 'p6c-suche', type: 'button', class: save.className.replace(/\bsave-filter-button\b/, '').trim(), style: 'margin-right:8px', onclick: toggleSearch });
+      save.before(b);
+    }
+    b.textContent = s.search ? T('skript.suche_in', { name: s.search }) : T('skript.suche_uebernehmen');
+    b.title = s.search ? T('skript.suche_entfernen') : '';
+    return true;
+  }
   async function toggleSearch() {
     try {
-      const ans = await ha({ kind: 'search', url: URL_, name: NAME, action: STATE && STATE.search ? 'remove' : 'add' });
+      const add = !(STATE && STATE.search);
+      let name = NAME;
+      if (add && INFO.type === 'liste') {
+        name = prompt(T('skript.suche_name'), NAME);
+        if (name === null || !name.trim()) return;
+      } else if (!add && INFO.type === 'liste' && !confirm(`${T('skript.suche_entfernen')}: ${STATE.search}?`)) return;
+      const ans = await ha({ kind: 'search', url: URL_, name: name.trim(), action: add ? 'add' : 'remove' });
       STATE = { ...(STATE || {}), search: ans.result.search };
       toast(STATE.search ? T('skript.suche_ist', { name: STATE.search }) : T('skript.suche_entfernen'));
     } catch (e) { toast(e.message); }

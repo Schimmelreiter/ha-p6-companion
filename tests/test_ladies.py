@@ -18,7 +18,7 @@ LIST = """
   <a class="card-advert-link" href="/sex-anzeigen/bordelle-laufhaeuser/musterstadt-haus-am-see-33333333">Haus am See</a>
 </div>
 <div class="card-gallery-standard ladies-card" id="card-gallery-44444444">
-  <a class="card-link" href="/sex-anzeigen/huren-hostessen/musterstadt-carla-44444444"></a>
+  <a class="card-link" href="/sex-anzeigen/huren-hostessen/musterstadt-carla-44444444"><img alt="Carla" class="card-thumb-image" loading="lazy" src="https://bilder1.example/c.jpg" /></a>
   <p class="card-city">Musterstadt</p><p class="card-name"><span>Carla</span></p>
 </div>
 <a href="?page=2">2</a>
@@ -53,6 +53,7 @@ def test_listing() -> None:
     assert b.url == "https://www.ladies.de/sex-anzeigen/huren-hostessen/musterstadt-bella-22222222"
     assert b.extra["haus_url"].endswith("-33333333")
     assert items[1].haus is None
+    assert items[1].bild == "https://bilder1.example/c.jpg"  # alt before class
     assert ladies.has_next(LIST, 1) and not ladies.has_next(LIST, 2)
 
 

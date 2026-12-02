@@ -193,3 +193,24 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   assert.ok(box(d), 'badge on the 6profis model homepage');
   console.log('ok replacements');
 }
+
+// 8) ladies.de list page: "In P6 Companion übernehmen" next to "Suche speichern"
+{
+  const db = { models: {}, searches: {}, calls: [], texte: null, textStand: 0 };
+  const LIST = 'https://www.ladies.de/musterstadt/sex-anzeigen/treff:treffen-besuchbar?page=2';
+  const html = '<html><head><title>Liste</title></head><body><h1>Treffen in Musterstadt</h1><div class="panel-active-filters">'
+    + '<button id="save-filter-options-button" type="button" class="btn btn-outline-dark-blue save-filter-button">Suche speichern</button></div></body></html>';
+  const { d } = await page(LIST, html, { store: { p6c_ha: HA }, ha: fakeHa(db), prompts: ['Musterstadt besuchbar'], confirms: [true] });
+  await tick();
+  const b = d.getElementById('p6c-suche');
+  assert.ok(b && b.nextElementSibling.id === 'save-filter-options-button', 'left of "Suche speichern"');
+  assert.equal(b.className, 'btn btn-outline-dark-blue');
+  assert.equal(box(d), null, 'no corner box on list pages');
+  b.click(); await tick(); await tick();
+  const key = 'https://www.ladies.de/musterstadt/sex-anzeigen/treff:treffen-besuchbar';
+  assert.equal(db.searches[key], 'Musterstadt besuchbar', 'page number dropped, own name');
+  assert.equal(d.getElementById('p6c-suche').textContent, 'In P6 Companion: Musterstadt besuchbar');
+  d.getElementById('p6c-suche').click(); await tick(); await tick();
+  assert.deepEqual(db.searches, {});
+  console.log('ok ladies list');
+}
