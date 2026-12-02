@@ -27,7 +27,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import figur, ranking, render
+from . import dedupe, figur, ranking, render
 from .const import (
     OPT_USER_AGENT,
     CONF_LAT,
@@ -159,6 +159,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.search_state: dict[str, dict[str, Any]] = {}
         self.hub_device_id: str | None = None
         self._cache: dict[str, dict[str, Any]] = {}
+        self._dubletten: dict[str, list[str]] = {}  # shown uid -> uids of the same model on other sites
         self._vorlieben_cache: list[tuple[str, str]] | None = None
 
     # ----------------------------------------------------------------- setup
@@ -851,7 +852,8 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
                                if prof else None),
             "aufpreise": prof.get("aufpreise") or {},
             "preise": prof.get("preise") or [],
-            "kontakt": prof.get("kontakt") or [],
+            "kontakt": self._kontakt(rec),
+            "links": self._links(rec),
             "beschreibung": prof.get("beschreibung"),
             "bild": self.image_url(rec["uid"], 0) if n_img else None,
             "bilder": [self.image_url(rec["uid"], i) for i in range(n_img)],
@@ -920,10 +922,45 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         return out
 
     @callback
+    def _dedupe(self) -> None:
+        """Mark the same model on other sites (dedupe.py); only the best ranked one is shown."""
+        found = dedupe.find(self.models)
+        self._dubletten = {}
+        for uid, top in sorted(found.items()):
+            self._dubletten.setdefault(top, []).append(uid)
+        for rec in self.models.values():
+            if found.get(rec["uid"]):
+                rec["dublette_von"] = found[rec["uid"]]
+            else:
+                rec.pop("dublette_von", None)
+
+    def _others(self, rec: dict[str, Any]) -> list[dict[str, Any]]:
+        return [self.models[u] for u in self._dubletten.get(rec["uid"], []) if u in self.models]
+
+    def _links(self, rec: dict[str, Any]) -> list[dict[str, str]]:
+        """Profile links of the model and of the same model on other sites."""
+        out = []
+        for r in [rec, *self._others(rec)]:
+            if r.get("url") and r.get("listed", True):
+                out.append({"seite": SITE_NAMES.get(r["site"], r["site"]), "url": r["url"]})
+        return out
+
+    def _kontakt(self, rec: dict[str, Any]) -> list[dict[str, str]]:
+        out, seen = [], set()
+        for r in [rec, *self._others(rec)]:
+            for k in (r.get("profile") or {}).get("kontakt") or []:
+                key = dedupe.phone_key(k.get("nummer", "")) or k.get("url")
+                if key not in seen:
+                    seen.add(key)
+                    out.append(k)
+        return out
+
     def _refresh_selection(self, data_changed: bool = True) -> None:
         if data_changed:
             self.invalidate()
-        views = [self.view(r) for r in self.models.values() if r.get("listed") or r.get("interessant") or r.get("besucht")]
+            self._dedupe()
+        views = [self.view(r) for r in self.models.values()
+                 if (r.get("listed") or r.get("interessant") or r.get("besucht")) and not r.get("dublette_von")]
         wanted = [v for v in views if not v.get("ausgeschlossen") or v.get("interessant") or v.get("besucht")]
         self.selection = ranking.select(wanted, self.filters, dt_util.now().date())
         values: dict[str, set[str]] = {}

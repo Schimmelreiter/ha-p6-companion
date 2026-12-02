@@ -166,7 +166,8 @@ def _head(view: dict[str, Any]) -> list[str]:
     name = view["name"]
     alter = view["sedcard"].get("alter")
     lines = [f"### {name}{f', {alter}' if alter else ''}"]
-    where = [x for x in (view.get("haus"), view.get("ort"), km_text(view.get("distanz")), SITE_NAMES.get(view["site"])) if x]
+    sites = " + ".join(x["seite"] for x in view.get("links") or []) or SITE_NAMES.get(view["site"])
+    where = [x for x in (view.get("haus"), view.get("ort"), km_text(view.get("distanz")), sites) if x]
     lines.append(" · ".join(where))
     if view.get("anwesend"):
         lines.append("🟢 **anwesend**")
@@ -283,7 +284,8 @@ def _h(text: Any) -> str:
 def _head_html(view: dict[str, Any]) -> str:
     alter = view["sedcard"].get("alter")
     out = [f'<h3>{_h(view["name"])}{_h(f", {alter}") if alter else ""}</h3>']
-    where = [x for x in (view.get("haus"), view.get("ort"), km_text(view.get("distanz")), SITE_NAMES.get(view["site"])) if x]
+    sites = " + ".join(x["seite"] for x in view.get("links") or []) or SITE_NAMES.get(view["site"])
+    where = [x for x in (view.get("haus"), view.get("ort"), km_text(view.get("distanz")), sites) if x]
     if where:
         out.append(f'<div class="where">{_h(" · ".join(where))}</div>')
     if view.get("anwesend"):
@@ -321,6 +323,13 @@ def kontakt_html(view: dict[str, Any]) -> str:
     return f'<div class="kontakt">{" · ".join(links)}</div>' if links else ""
 
 
+def links_html(view: dict[str, Any]) -> str:
+    """Profile links, one per site (several when the model was found on several sites)."""
+    links = [f'<a href="{_h(x["url"])}" target="_blank" rel="noopener noreferrer">{_h(x["seite"])}</a>'
+             for x in view.get("links") or []]
+    return f'<div class="links">🔗 {" · ".join(links)}</div>' if links else ""
+
+
 def kontakt_text(view: dict[str, Any]) -> str:
     """The same for Telegram (HTML subset)."""
     from html import escape
@@ -349,6 +358,8 @@ def card_html(view: dict[str, Any], repl: Replacements, hidden_fields: set[str],
         parts.append(f'<div class="vor">{vor}</div>')
     if kontakt := kontakt_html(view):
         parts.append(kontakt)
+    if len(view.get("links") or []) > 1:
+        parts.append(links_html(view))
     parts.append(f'<div class="status"><code>{_h(view["uid"])}</code> · {_status_html(view)}</div>')
     return u_html("".join(parts))
 
@@ -379,8 +390,8 @@ def details_body_html(view: dict[str, Any], repl: Replacements, hidden_fields: s
     if kontakt := kontakt_html(view):
         parts.append(kontakt)
     info = [f"<code>{_h(view['uid'])}</code>", _status_html(view)]
-    if view.get("url") and view["status"] == "gelistet":
-        site = SITE_NAMES.get(view["site"], view["site"])
-        info.append(f'<a href="{_h(view["url"])}" target="_blank" rel="noopener noreferrer">Profil auf {_h(site)}</a>')
+    for x in view.get("links") or []:
+        if view["status"] == "gelistet" or x["url"] != view.get("url"):
+            info.append(f'<a href="{_h(x["url"])}" target="_blank" rel="noopener noreferrer">Profil auf {_h(x["seite"])}</a>')
     parts.append(f'<div class="status">{" · ".join(info)}</div>')
     return u_html("".join(parts))

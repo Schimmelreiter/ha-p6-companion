@@ -454,10 +454,9 @@ class Menue:
             if tabu_kat(cat, repl):
                 vor_lines += [""] if vor_lines else []
                 vor_lines.append(u_html(f"⛔ <b>{escape(cat)}:</b> <s>{escape(', '.join(items))}</s>"))
-        link = ""
-        if view.get("url"):
-            seite = SITE_NAMES.get(view["site"], view["site"])
-            link = f'<a href="{escape(view["url"], quote=True)}">Profil auf {seite}</a>'
+        links = view.get("links") or ([{"seite": SITE_NAMES.get(view["site"], view["site"]), "url": view["url"]}]
+                                      if view.get("url") else [])
+        link = " · ".join(f'<a href="{escape(x["url"], quote=True)}">Profil auf {escape(x["seite"])}</a>' for x in links)
         return lines, vor_lines, link
 
     def sedcard(self, view: dict[str, Any], match: ranking.Match | None, cond: dict[str, Any] | None = None) -> str:
