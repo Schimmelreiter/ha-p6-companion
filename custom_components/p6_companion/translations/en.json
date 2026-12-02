@@ -351,6 +351,9 @@
       },
       "filter_brueste": {
         "name": "Breasts"
+      },
+      "gleich_wie": {
+        "name": "Same model as"
       }
     },
     "number": {
@@ -471,6 +474,20 @@
         "bilder": {
           "name": "Pictures folder",
           "description": "Folder below <config>/p6_companion whose pictures become the model's own photos"
+        }
+      }
+    },
+    "gleiches_model": {
+      "name": "Same model",
+      "description": "Joins an ad to another model by hand (also with different names). Empty: automatic detection again; \"eigenstaendig\": never joined automatically.",
+      "fields": {
+        "uid": {
+          "name": "Ad",
+          "description": "UID of the ad, e.g. M38521"
+        },
+        "wie": {
+          "name": "Same as",
+          "description": "UID of the model, e.g. M35775, empty or eigenstaendig"
         }
       }
     }

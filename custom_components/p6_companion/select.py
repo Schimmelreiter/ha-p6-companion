@@ -11,7 +11,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import SITE_NAMES
 from .coordinator import P6CompanionCoordinator
-from .entity import HubEntity, filter_device
+from .entity import HubEntity, ModelEntity, filter_device, setup_model_platform
 from .filters import CUPS, SELECT_FILTERS, SORT_LABELS, default, enabled
 from .figur import LEVELS
 from .ranking import ANY, STUFEN
@@ -22,6 +22,58 @@ ANY_LABEL = "egal"
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     coordinator: P6CompanionCoordinator = entry.runtime_data
     add([FilterSelect(coordinator, key) for key in SELECT_FILTERS if enabled(key, coordinator.vorlieben_count)])
+    setup_model_platform(hass, entry, add, lambda c, uid: [SameSelect(c, uid)])
+
+
+AUTO = "automatisch"
+APART = "eigenständig"
+
+
+class SameSelect(ModelEntity, SelectEntity):
+    """2.11: "Gleiches Model wie": join this ad to another model by hand, or keep it apart from the automatic
+    detection (same picture / phone number). Choices: models with the same first name."""
+
+    _attr_icon = "mdi:account-multiple-check"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: P6CompanionCoordinator, uid: str) -> None:
+        super().__init__(coordinator, uid, "gleich_wie")
+
+    def _label(self, u: str) -> str:
+        c = self.coordinator
+        r = c.models.get(u) or {}
+        mark = (c.maps.texte("status.besucht_klein") if r.get("besucht") else "interessant" if r.get("interessant")
+                else "gelistet" if r.get("listed") else "")
+        return " · ".join(x for x in (u, r.get("name") or "", SITE_NAMES.get(r.get("site"), r.get("site") or ""), mark) if x)
+
+    def _choices(self) -> list[tuple[str, str]]:
+        c = self.coordinator
+        uids = c.same_candidates(self.uid)
+        if (w := self.rec.get("gleich_wie")) and w not in uids and w in c.models:
+            uids.append(w)
+        return [("", AUTO), ("eigenstaendig", APART)] + [(u, self._label(u)) for u in uids]
+
+    def fingerprint(self):
+        return (self.rec.get("gleich_wie"), self.rec.get("eigenstaendig"), self.rec.get("dublette_von"), tuple(self._choices()))
+
+    @property
+    def options(self) -> list[str]:
+        return [label for _, label in self._choices()]
+
+    @property
+    def current_option(self) -> str | None:
+        want = "eigenstaendig" if self.rec.get("eigenstaendig") else self.rec.get("gleich_wie") or ""
+        return next((label for key, label in self._choices() if key == want), AUTO)
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"gezeigt_als": self.rec.get("dublette_von"), "anzeigen": self.coordinator.view(self.rec).get("anzeigen")}
+
+    async def async_select_option(self, option: str) -> None:
+        key = next((k for k, label in self._choices() if label == option), None)
+        if key is None:
+            raise ValueError(option)
+        await self.coordinator.async_set_same(self.uid, key)
 
 
 class FilterSelect(HubEntity, SelectEntity, RestoreEntity):

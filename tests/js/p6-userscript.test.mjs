@@ -31,7 +31,7 @@ function fakeHa(db) {
     let ans;
     const st = (u) => db.models[u] ? { known: true, ...db.models[u], search: db.searches[u] || null } : { known: false, search: db.searches[u] || null };
     if (p.kind === 'status') ans = { results: Object.fromEntries(p.urls.map((u) => [u, st(u)])) };
-    else if (p.kind === 'set') { db.models[p.url] = { ...(db.models[p.url] || { interessant: false, besucht: false }), ...Object.fromEntries(Object.entries(p).filter(([k]) => ['interessant', 'besucht', 'besucht_am', 'kommentar'].includes(k))) }; ans = { result: st(p.url) }; }
+    else if (p.kind === 'set') { db.models[p.url] = { ...(db.models[p.url] || { interessant: false, besucht: false }), ...Object.fromEntries(Object.entries(p).filter(([k]) => ['interessant', 'besucht', 'besucht_am', 'kommentar'].includes(k))) }; if (p.bild) db.bilder.push(p.bild); ans = { result: st(p.url) }; }
     else if (p.kind === 'search') { if (p.action === 'add') db.searches[p.url] = p.name; else delete db.searches[p.url]; ans = { result: { known: false, search: db.searches[p.url] || null } }; }
     else if (p.kind === 'texts_get') ans = { stand: db.textStand, texte: db.texte, ersetzungen: null };
     else if (p.kind === 'texts_put') { db.texte = p.texte || db.texte; db.textStand = Math.floor(Date.now() / 1000) + 1; ans = { stand: db.textStand }; }
@@ -137,8 +137,8 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
 
 // 5) eroNity: inline after the Swinger Companion box, nick list for the Opa-Schutz, events both ways
 {
-  const db = { models: {}, searches: {}, calls: [], texte: null, textStand: 0 };
-  const html = '<html><body><div class="content_box"><h3>Anna_1</h3><div class="ern-fl-profil">SC</div></div></body></html>';
+  const db = { models: {}, searches: {}, calls: [], texte: null, textStand: 0, bilder: [] };
+  const html = '<html><body><div class="content_box"><h3>Anna_1</h3><img class="modalbox_trigger" src="/content/amateur/tn240/abcdef123.jpg" href="/content/amateur/nity/abcdef123.jpg"><div class="ern-fl-profil">SC</div></div></body></html>';
   const URL = 'https://www.eronity.com/profil.php?n=Anna_1';
   const { d, w } = await page(URL, html, { store: { p6c_ha: HA }, ha: fakeHa(db), confirms: [true] });
   assert.equal(d.querySelector('.ern-fl-profil').nextElementSibling.id, 'p6c-box', 'inline after the SC box');
@@ -146,6 +146,7 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   d.addEventListener('p6c-markiert', (e) => { seen = JSON.parse(e.detail); });
   btn(d, 'Interessant').click(); await tick();
   assert.deepEqual(seen, { nick: 'Anna_1' });
+  assert.equal(db.bilder[0], 'https://www.eronity.com/content/amateur/nity/abcdef123.jpg', '1.6.0: profile photo sent along');
   assert.ok(JSON.parse(w.localStorage.getItem('p6c_nicks')).anna_1);
   d.dispatchEvent(new w.CustomEvent('sc-fickliste', { detail: JSON.stringify({ nick: 'Anna_1', status: 'want' }) })); await tick();
   assert.equal(db.models[URL].interessant, false, 'taken out after confirming');
@@ -166,6 +167,10 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   btn(d, 'Interessant').click(); await choose('Verschieben');
   assert.equal(db.models[URL].interessant, true);
   assert.deepEqual(seen, { nick: 'Anna_1', sc: 'verschieben' }, 'Swinger Companion takes her off its list');
+  // 1.6.0: a known profile sends its photo when the page is opened
+  const db2 = { models: { [URL]: { interessant: true, besucht: false } }, searches: {}, calls: [], texte: null, textStand: 0, bilder: [] };
+  await page(URL, html, { store: { p6c_ha: HA }, ha: fakeHa(db2) }); await tick();
+  assert.deepEqual(db2.bilder, ['https://www.eronity.com/content/amateur/nity/abcdef123.jpg']);
   console.log('ok eronity');
 }
 

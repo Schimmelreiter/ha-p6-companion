@@ -1,9 +1,13 @@
-"""The same model on several sites: found by phone number and first name.
+"""The same model found more than once: on other sites, or again on the same site under a new ad.
 
-A number counts only if exactly one model of each site has it: houses advertise all their models with the
-house's number, so a number shared within one site says nothing about the person. The first names must agree
-as well ("Marlene bei Erotica" and "Marlene" do). Of the models found together, the one marked "Interessant"
-or "Besucht" (else the oldest) is shown; the others only add their profile links to its card.
+1. Phone number and first name: a number counts only if exactly one model of each site has it: houses advertise
+   all their models with the house's number, so a number shared within one site says nothing about the person.
+2. Pictures and first name (2.11): at least one picture is the same – the same file name (a re-posted ad keeps
+   its files) or nearly the same picture (perceptual hash, e.g. with a faint watermark of another site).
+   A phone number alone never joins two ads of the same site (a house number is the same for all its models).
+3. By hand: "gleich_wie" joins a model to another one; "eigenstaendig" keeps it apart from rules 1 and 2.
+The first names must agree ("Marlene bei Erotica" and "Marlene" do). Of the models found together, the one
+marked "Interessant" or "Besucht" (else the oldest) is shown; the card takes the other data from the newest ad.
 """
 
 from __future__ import annotations
@@ -12,6 +16,8 @@ import re
 from typing import Any
 
 MIN_DIGITS = 8
+HASH_DIST = 10      # perceptual hashes (64 bit) closer than this are the same picture
+MIN_FILE_NAME = 12  # shorter file names ("1.jpg") say nothing
 
 
 def phone_key(number: str) -> str | None:
@@ -28,6 +34,41 @@ def first_name(name: str | None) -> str:
 def _phones(rec: dict[str, Any]) -> set[str]:
     kontakt = (rec.get("profile") or {}).get("kontakt") or []
     return {k for k in (phone_key(c.get("nummer", "")) for c in kontakt) if k}
+
+
+def file_key(url: str) -> str:
+    """The file name of a picture address (without query); "" if too short to mean anything."""
+    name = re.sub(r"[?#].*$", "", str(url or "")).rstrip("/").rsplit("/", 1)[-1].lower()
+    return name if len(name) >= MIN_FILE_NAME and "." in name else ""
+
+
+def site_images(rec: dict[str, Any]) -> list[str]:
+    prof = rec.get("profile") or {}
+    imgs = [str(x.get("url") if isinstance(x, dict) else x) for x in (prof.get("bilder") or [])]
+    if not imgs and (rec.get("listing") or {}).get("bild"):
+        imgs = [str(rec["listing"]["bild"])]
+    return [u for u in imgs if u]
+
+
+def hash_dist(a: str, b: str) -> int:
+    try:
+        return bin(int(a, 16) ^ int(b, 16)).count("1")
+    except ValueError:
+        return 64
+
+
+def same_picture(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    fa = {k for k in (file_key(u) for u in site_images(a)) if k}
+    fb = {k for k in (file_key(u) for u in site_images(b)) if k}
+    if fa & fb:
+        return True
+    ha = list((a.get("bild_hash") or {}).values())
+    hb = list((b.get("bild_hash") or {}).values())
+    return any(hash_dist(x, y) < HASH_DIST for x in ha for y in hb)
+
+
+def model_name(rec: dict[str, Any]) -> str:
+    return rec.get("name") or (rec.get("listing") or {}).get("name") or ""
 
 
 def _rank(rec: dict[str, Any]) -> tuple:
@@ -48,7 +89,13 @@ def find(models: dict[str, dict[str, Any]]) -> dict[str, str]:
             uid = parent[uid]
         return uid
 
+    def join(uids: list[str]) -> None:
+        roots = sorted({root(u) for u in uids}, key=lambda u: _rank(models[u]))
+        for other in roots[1:]:
+            parent[other] = roots[0]
+
     for recs in by_phone.values():
+        recs = [r for r in recs if not r.get("eigenstaendig")]
         sites: dict[str, list[dict[str, Any]]] = {}
         for rec in recs:
             sites.setdefault(rec["site"], []).append(rec)
@@ -57,9 +104,19 @@ def find(models: dict[str, dict[str, Any]]) -> dict[str, str]:
         names = {first_name(r.get("name")) for r in recs}
         if len(names) != 1 or "" in names:
             continue
-        roots = sorted({root(r["uid"]) for r in recs}, key=lambda u: _rank(models[u]))
-        for other in roots[1:]:
-            parent[other] = roots[0]
+        join([r["uid"] for r in recs])
+    by_name: dict[str, list[dict[str, Any]]] = {}
+    for rec in models.values():
+        if (n := first_name(model_name(rec))) and not rec.get("eigenstaendig"):
+            by_name.setdefault(n, []).append(rec)
+    for recs in by_name.values():
+        for i, a in enumerate(recs):
+            for b in recs[i + 1:]:
+                if same_picture(a, b):
+                    join([a["uid"], b["uid"]])
+    for rec in models.values():
+        if (w := rec.get("gleich_wie")) and w in models and w != rec["uid"]:
+            join([rec["uid"], w])
     out = {}
     for uid in parent:
         top = root(uid)

@@ -351,6 +351,9 @@
       },
       "filter_brueste": {
         "name": "Brüste"
+      },
+      "gleich_wie": {
+        "name": "Gleiches Model wie"
       }
     },
     "number": {
@@ -471,6 +474,20 @@
         "bilder": {
           "name": "Bilderordner",
           "description": "Ordner unter <config>/p6_companion, dessen Bilder die eigenen Fotos des Models werden"
+        }
+      }
+    },
+    "gleiches_model": {
+      "name": "Gleiches Model",
+      "description": "Legt eine Anzeige von Hand mit einem anderen Model zusammen (auch bei anderem Namen). Leer: wieder automatisch erkennen; „eigenstaendig“: nie automatisch zusammenlegen.",
+      "fields": {
+        "uid": {
+          "name": "Anzeige",
+          "description": "UID der Anzeige, z. B. M38521"
+        },
+        "wie": {
+          "name": "Gleich wie",
+          "description": "UID des Models, z. B. M35775, leer oder eigenstaendig"
         }
       }
     }

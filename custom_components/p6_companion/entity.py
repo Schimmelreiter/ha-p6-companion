@@ -28,7 +28,7 @@ def via(entry: ConfigEntry) -> dict[str, Any]:
 
 
 # entity translation keys whose name may be overridden in texte.yaml
-NAME_TEXTS = {"besucht_liste": "entitaet.besuchte_models", "besucht": "status.besucht", "besucht_am": "status.besucht_am"}
+NAME_TEXTS = {"gleich_wie": "entitaet.gleich_wie", "besucht_liste": "entitaet.besuchte_models", "besucht": "status.besucht", "besucht_am": "status.besucht_am"}
 
 
 def display_name(entry: ConfigEntry) -> str:

@@ -5,7 +5,8 @@ answer is AES-256-GCM encrypted with the key from the fragment ({v: 1, iv, data}
 Companion. Requests (field "kind"):
 
   status       {urls: [...]}                         -> {results: {url: state}}
-  set          {url, name?, haus?, interessant?, besucht?, uninteressant?, besucht_am?, kommentar?}  -> {result: state}
+  set          {url, name?, haus?, interessant?, besucht?, uninteressant?, besucht_am?, kommentar?, bild?}  -> {result: state}
+               (bild: eroNity profile photo, used while the model has no other picture)
   search       {url, name?, action: "add"|"remove"}  -> {result: state}
   texts_get    {}                                    -> {stand, texte, ersetzungen} (YAML text or null)
   texts_put    {texte?, ersetzungen?}                -> {stand}   (replaces the files, the old ones are kept)
@@ -135,6 +136,14 @@ def _state(coordinator: P6CompanionCoordinator, url: str) -> dict[str, Any]:
     return out
 
 
+def _own_uid(coordinator: P6CompanionCoordinator, url: str) -> str | None:
+    """uid of the ad itself (not the shown model of its group)."""
+    from .coordinator import site_of
+
+    site, site_id, _ = site_of(url)
+    return coordinator.db["index"].get(f"{site}:{site_id}") if site_id else None
+
+
 def _site_for(url: str) -> str | None:
     from .config_flow import HOSTS
 
@@ -154,9 +163,19 @@ def _date(value: Any) -> str | None:
         return None
 
 
+def _bild(url: str, p: dict[str, Any]) -> str | None:
+    """Profile photo sent by the script (eroNity only: the integration never loads those profiles itself)."""
+    b = str(p.get("bild") or "")
+    host = (urlparse(b).hostname or "").lower()
+    if _site_for(url) == "eronity" and host in ("www.eronity.com", "eronity.com") and "/content/amateur/" in b:
+        return b
+    return None
+
+
 async def _set(coordinator: P6CompanionCoordinator, p: dict[str, Any]) -> dict[str, Any]:
     url = str(p.get("url") or "")
     state = _state(coordinator, url)
+    bild = _bild(url, p)
     want_i, want_b, want_u = p.get("interessant"), p.get("besucht"), p.get("uninteressant")
     if not state["known"]:
         if not (want_i or want_b or want_u or p.get("kommentar")):
@@ -170,8 +189,12 @@ async def _set(coordinator: P6CompanionCoordinator, p: dict[str, Any]) -> dict[s
             await coordinator.async_set_flag(uid, "interessant", False)
         if want_u:
             await coordinator.async_set_flag(uid, "uninteressant", True)
+        if bild:
+            await coordinator.async_set_listing_image(uid, bild)
         return _state(coordinator, url)
     uid = state["uid"]
+    if bild:
+        await coordinator.async_set_listing_image(_own_uid(coordinator, url) or uid, bild)
     if want_i is not None:
         await coordinator.async_set_flag(uid, "interessant", bool(want_i))
     if want_b is not None:

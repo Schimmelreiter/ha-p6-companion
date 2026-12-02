@@ -17,6 +17,7 @@ status:
   dauerhaft: "dauerhaft gespeichert"
 
 entitaet:
+  gleich_wie: Gleiches Model wie
   besuchte_models: Besuchte Models
 
 telegram:

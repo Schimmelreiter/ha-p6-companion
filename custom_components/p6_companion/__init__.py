@@ -78,6 +78,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         vol.Optional("datum"): cv.date, vol.Optional("test", default=False): cv.boolean}))
     hass.services.async_register(DOMAIN, "set_comment", set_comment, schema=vol.Schema(
         {vol.Required("uid"): cv.string, vol.Optional("kommentar", default=""): cv.string}))
+
+    async def gleiches_model(call: ServiceCall) -> None:
+        """2.11: join two ads of the same model by hand (also with different names); wie "" = automatic again,
+        "eigenstaendig" = never joined automatically."""
+        uid, wie = call.data["uid"].strip().upper(), call.data.get("wie", "").strip()
+        wie = "eigenstaendig" if wie.lower() in ("eigenstaendig", "eigenständig") else wie.upper()
+        for c in _coordinators(hass):
+            if uid in c.models:
+                if wie not in ("", "eigenstaendig") and wie not in c.models:
+                    raise ServiceValidationError(f"Unbekanntes Model {wie}")
+                await c.async_set_same(uid, wie)
+                return
+        raise ServiceValidationError(f"Unbekanntes Model {uid}")
+
+    hass.services.async_register(DOMAIN, "gleiches_model", gleiches_model, schema=vol.Schema(
+        {vol.Required("uid"): cv.string, vol.Optional("wie", default=""): cv.string}))
     async def add_model(call: ServiceCall) -> ServiceResponse:
         cs = _coordinators(hass)
         if not cs:

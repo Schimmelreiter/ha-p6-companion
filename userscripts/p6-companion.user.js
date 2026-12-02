@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.5.4
+// @version      1.6.0
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -370,9 +370,18 @@
     } catch (e) { ERR = e.message; }
     return localState(url);
   }
+  // 1.6.0: eroNity profile photo (the integration never loads eroNity profiles itself – every load is a visit)
+  function ernBild() {
+    if (!INFO || !INFO.eronity) return '';
+    const im = document.querySelector('.content_box img.modalbox_trigger');
+    const u = im && (im.getAttribute('href') || im.getAttribute('src')) || '';
+    if (!/\/content\/amateur\//.test(u)) return '';
+    try { return new URL(u, location.href).href.replace('/content/amateur/tn240/', '/content/amateur/nity/'); } catch (e) { return ''; }
+  }
   async function setState(url, name, patch) {
     try {
-      const ans = await ha({ kind: 'set', url, name, ...patch });
+      const bild = ernBild();
+      const ans = await ha({ kind: 'set', url, name, ...patch, ...(bild ? { bild } : {}) });
       if (ans) return ans.result;
     } catch (e) { ERR = e.message; toast(e.message); }
     return localSet(url, name, patch);
@@ -806,6 +815,10 @@
     syncTexts().catch(() => {}).then(render);
     STATE = await loadState(URL_);
     if (INFO.eronity) eronityNicks(NAME, isMarked(STATE));
+    // known on eroNity: send the profile photo (Home Assistant keeps it only while it has no other picture)
+    if (INFO.eronity && STATE && STATE.known && ernBild() && gm('p6c_ha', '')) {
+      ha({ kind: 'set', url: URL_, bild: ernBild() }).catch(() => {});
+    }
     render();
     if (INFO.eronity) {
       // the Swinger Companion may draw its Fickliste box later: share its place (directly below it)

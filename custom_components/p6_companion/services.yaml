@@ -68,3 +68,14 @@ add_model:
       example: anhaenge/Anna
       selector:
         text:
+gleiches_model:
+  fields:
+    uid:
+      required: true
+      example: M38521
+      selector:
+        text:
+    wie:
+      example: M35775
+      selector:
+        text:

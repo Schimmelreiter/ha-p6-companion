@@ -23,7 +23,7 @@ from .ranking import CRITERIA
 # keys of model entities (platform, key) -> used to resolve entity ids for the dashboard
 MODEL_ENTITY_KEYS = {
     "profil": "sensor", "status": "sensor", "interessant": "switch",
-    "besucht": "switch", "besucht_am": "date", "uninteressant": "switch",
+    "besucht": "switch", "besucht_am": "date", "uninteressant": "switch", "gleich_wie": "select",
 }
 
 
@@ -132,15 +132,16 @@ class VisitedSensor(HubEntity, SensorEntity):
         super().__init__(coordinator, "besucht_liste", hub_device(coordinator.config_entry))
 
     def _visited(self) -> list[dict[str, Any]]:
-        return [r for r in self.coordinator.models.values() if r.get("besucht") and not r.get("uninteressant")]
+        # 2.11: another ad of the same model counts once (the shown one carries the marks)
+        return [r for r in self.coordinator.models.values() if r.get("besucht") and not r.get("uninteressant") and not r.get("dublette_von")]
 
     def _marked(self) -> list[dict[str, Any]]:
         """Visited first (newest visit first), then "Interessant" (listed first, nearest first)."""
         c = self.coordinator
         visited = sorted(self._visited(), key=lambda r: r.get("besucht_am") or "", reverse=True)
         interesting = [r for r in c.models.values()
-                       if r.get("interessant") and not r.get("besucht") and not r.get("uninteressant")]
-        interesting.sort(key=lambda r: (not r.get("listed"), c.view(r).get("distanz") is None, c.view(r).get("distanz") or 0))
+                       if r.get("interessant") and not r.get("besucht") and not r.get("uninteressant") and not r.get("dublette_von")]
+        interesting.sort(key=lambda r: (c.view(r).get("status") != STATUS_LISTED, c.view(r).get("distanz") is None, c.view(r).get("distanz") or 0))
         return visited + interesting
 
     @property

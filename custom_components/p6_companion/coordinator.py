@@ -158,12 +158,14 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.figur_ranges = {**figur.DEFAULT_RANGES, **(opts.get(OPT_FIGUR) or {})}
         self.sites["kaufmich"].gender = self.gender
         self._profile_task: asyncio.Task | None = None
+        self._hash_task: asyncio.Task | None = None
         self._unsub_tick = None
         self._dirty = False
         self.search_state: dict[str, dict[str, Any]] = {}
         self.hub_device_id: str | None = None
         self._cache: dict[str, dict[str, Any]] = {}
-        self._dubletten: dict[str, list[str]] = {}  # shown uid -> uids of the same model on other sites
+        self._dubletten: dict[str, list[str]] = {}
+        self._by_first: dict[str, list[str]] = {}  # first name -> uids (choices for "Gleiches Model wie")
         self._vorlieben_cache: list[tuple[str, str]] | None = None
 
     # ----------------------------------------------------------------- setup
@@ -269,13 +271,43 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         return url
 
     def image_sources(self, rec: dict[str, Any]) -> list[str]:
-        if own := self._own.get(rec["uid"]):  # own photos replace those of the site
-            return own
-        prof = rec.get("profile") or {}
-        imgs = list(prof.get("bilder") or [])
-        if not imgs and (rec.get("listing") or {}).get("bild"):
-            imgs = [rec["listing"]["bild"]]
-        return imgs
+        return [e[0] for e in self.image_entries(rec)]
+
+    def image_entries(self, rec: dict[str, Any]) -> list[tuple[str, str, str]]:
+        """[(picture source, uid of the model it belongs to, site)]. Own photos replace those of the site;
+        the same model found more than once (dedupe): own photos of all ads first, then every different
+        picture of all ads, newest ad first (same file name or nearly the same picture only once)."""
+        others = self._others(rec)
+        if not others:
+            if own := self._own.get(rec["uid"]):
+                return [(u, rec["uid"], rec["site"]) for u in own]
+            return [(u, rec["uid"], rec["site"]) for u in dedupe.site_images(rec)]
+        members = [rec, *others]
+        out = [(u, m["uid"], m["site"]) for m in members for u in self._own.get(m["uid"], [])]
+        files: set[str] = set()
+        hashes: list[str] = []
+        for m in sorted(members, key=self._freshness, reverse=True):
+            mh = m.get("bild_hash") or {}
+            for u in dedupe.site_images(m):
+                fk = dedupe.file_key(u)
+                h = mh.get(fk or u)
+                if (fk and fk in files) or (h and any(dedupe.hash_dist(h, x) < dedupe.HASH_DIST for x in hashes)):
+                    continue
+                if fk:
+                    files.add(fk)
+                if h:
+                    hashes.append(h)
+                out.append((u, m["uid"], m["site"]))
+        return out
+
+    @staticmethod
+    def _freshness(rec: dict[str, Any]) -> tuple:
+        return (bool(rec.get("listed")), rec.get("last_seen") or rec.get("profile_at") or rec.get("first_seen") or "")
+
+    def _freshest(self, rec: dict[str, Any]) -> dict[str, Any]:
+        """The newest ad of a model found more than once (its data are shown), else the model itself."""
+        others = self._others(rec)
+        return max([rec, *others], key=self._freshness) if others else rec
 
     # ------------------------------------------------------------ main loop
     async def _async_update_data(self) -> None:
@@ -317,6 +349,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self._refresh_selection()
         self._schedule_save()
         self._kick_profiles()
+        self._kick_hashes()
 
     async def _run_search(self, data: dict[str, Any]) -> tuple[list[ListingItem], bool]:
         site = self.sites[data[CONF_SITE]]
@@ -463,8 +496,11 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         for key in [k for k, t in self.db["excluded"].items() if t < old]:
             self.db["excluded"].pop(key)
         for uid, rec in list(self.models.items()):
-            if dauerhaft(rec):
-                continue  # marked or commented models are kept permanently
+            if dauerhaft(rec) or rec.get("gleich_wie"):
+                continue  # marked or commented models are kept permanently (and joined by hand)
+            top = self.models.get(rec.get("dublette_von") or "")
+            if top is not None and dauerhaft(top):
+                continue  # another ad of a kept model: its pictures and data stay with it
             why = self.view(rec).get("ausgeschlossen") if rec.get("profile") else None
             if why:  # not wanted at all (gruppen.yaml "ausschliessen"): not kept, not created again
                 _LOGGER.debug("Model %s (%s) nicht erfasst: %s", uid, rec.get("name"), why)
@@ -691,23 +727,25 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         rec = self.models.get(uid)
         if rec is None:
             return None
-        sources = self.image_sources(rec)
-        if idx >= len(sources):
+        entries = self.image_entries(rec)
+        if idx >= len(entries):
             return None
-        url = sources[idx]
+        url, owner, site = entries[idx]
         if url.startswith(OWN_PREFIX):
-            return await self.hass.async_add_executor_job(read_own_image, self.own_dir / uid, url)
+            return await self.hass.async_add_executor_job(read_own_image, self.own_dir / owner, url)
+        if owner != uid:  # picture of another ad of the same model: kept with that ad
+            rec, uid = self.models.get(owner, rec), owner
         folder = self.image_dir / uid
         path = folder / cache_key(url)
         cached = await self.hass.async_add_executor_job(_read_cached, path)
         if cached:
             return cached
-        status, data, ctype = await self.fetcher.get_bytes(rec["site"], url)
+        status, data, ctype = await self.fetcher.get_bytes(site, url)
         if status in (401, 403, 410) and rec["site"] == "kaufmich" and rec.get("listed"):
             await self._fetch_profile(rec)  # signed URL expired -> fresh signature
-            sources = self.image_sources(rec)
-            if idx < len(sources):
-                url = sources[idx]
+            sources = dedupe.site_images(rec)
+            if url not in sources and sources:
+                url = sources[min(idx, len(sources) - 1)]
                 status, data, ctype = await self.fetcher.get_bytes(rec["site"], url)
         if status != 200 or not data:
             return None
@@ -833,6 +871,39 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         return cache["view"]
 
     def _build_view(self, rec: dict[str, Any]) -> dict[str, Any]:
+        """Found more than once: the data of the newest ad, but marks, comment, links, contacts and pictures of
+        the whole group under the shown model."""
+        src = self._freshest(rec)
+        view = self._build_view_data(src)
+        if src is rec and not self._others(rec):
+            return view
+        n_img = len(self.image_entries(rec))
+        listed = any(r.get("listed") for r in [rec, *self._others(rec)])
+        now = dt_util.utcnow()
+        if listed:
+            status, days = STATUS_LISTED, None
+        elif dauerhaft(rec):
+            status, days = STATUS_PERMANENT, None
+        else:
+            left = (self._grace_until(rec) or now) - now
+            status, days = STATUS_KEPT, max(0, math.ceil(left.total_seconds() / 86400))
+        first = _ts(rec.get("first_seen"))
+        view.update({
+            "uid": rec["uid"], "status": status, "tage_verbleibend": days,
+            "kontakt": self._kontakt(rec), "links": self._links(rec),
+            "bild": self.image_url(rec["uid"], 0) if n_img else None,
+            "bilder": [self.image_url(rec["uid"], i) for i in range(n_img)],
+            "interessant": rec.get("interessant", False), "uninteressant": rec.get("uninteressant", False),
+            "besucht": rec.get("besucht", False), "besucht_am": rec.get("besucht_am"),
+            "text_besucht_am": self.maps.texte("status.besucht_am_datum", datum=rec["besucht_am"]) if rec.get("besucht_am") else "",
+            "kommentar": rec.get("kommentar"), "first_seen_ts": first.timestamp() if first else 0,
+            "anzeigen": [r["uid"] for r in [rec, *self._others(rec)]],
+        })
+        if not listed:
+            view["anwesend"] = None
+        return view
+
+    def _build_view_data(self, rec: dict[str, Any]) -> dict[str, Any]:
         prof = rec.get("profile") or {}
         lst = rec.get("listing") or {}
         sedcard = dict(prof.get("sedcard") or {})
@@ -995,17 +1066,116 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
     def _dedupe(self) -> None:
         """Mark the same model on other sites (dedupe.py); only the best ranked one is shown."""
         found = dedupe.find(self.models)
+        self._by_first = {}
+        for u, r in self.models.items():
+            if n := dedupe.first_name(dedupe.model_name(r)):
+                self._by_first.setdefault(n, []).append(u)
         self._dubletten = {}
         for uid, top in sorted(found.items()):
             self._dubletten.setdefault(top, []).append(uid)
         for rec in self.models.values():
             if found.get(rec["uid"]):
+                if rec.get("dublette_von") != found[rec["uid"]] and dauerhaft(self.models[found[rec["uid"]]]):
+                    self.hass.async_create_task(self.async_cache_images(found[rec["uid"]]))  # keep its pictures
                 rec["dublette_von"] = found[rec["uid"]]
             else:
                 rec.pop("dublette_von", None)
 
     def _others(self, rec: dict[str, Any]) -> list[dict[str, Any]]:
         return [self.models[u] for u in self._dubletten.get(rec["uid"], []) if u in self.models]
+
+    def group_of(self, uid: str) -> str:
+        """The shown model of the group (itself if not found more than once)."""
+        return (self.models.get(uid) or {}).get("dublette_von") or uid
+
+    # ------------------------------------------------------------ same model, by hand and by picture
+    async def async_set_same(self, uid: str, value: str | None) -> None:
+        """value: uid of the same model, "" = automatic, "eigenstaendig" = never joined automatically."""
+        rec = self.models.get(uid)
+        if rec is None:
+            return
+        rec.pop("gleich_wie", None)
+        rec.pop("eigenstaendig", None)
+        if value == "eigenstaendig":
+            rec["eigenstaendig"] = True
+        elif value and value in self.models and value != uid:
+            rec["gleich_wie"] = value
+            self.hass.async_create_task(self.async_cache_images(self.group_of(value)))
+        self._refresh_selection()
+        self._schedule_save()
+        self.async_update_listeners()
+
+    def same_candidates(self, uid: str) -> list[str]:
+        """Models with the same first name (choices for "Gleiches Model wie")."""
+        rec = self.models.get(uid) or {}
+        n = dedupe.first_name(dedupe.model_name(rec))
+        return sorted((u for u in self._by_first.get(n, []) if u != uid and u in self.models),
+                      key=lambda u: (not dauerhaft(self.models[u]), u))
+
+    @callback
+    def _kick_hashes(self) -> None:
+        if self._hash_task and not self._hash_task.done():
+            return
+        self._hash_task = self.config_entry.async_create_background_task(
+            self.hass, self._hash_pictures(), f"{DOMAIN}_bildvergleich")
+
+    async def _hash_pictures(self, limit: int = 60) -> None:
+        """Fingerprints (dhash) of the first pictures of models whose first name occurs more than once, so the
+        same woman is found again under a new ad or on another site (pictures with a faint watermark)."""
+        names: dict[str, list[str]] = {}
+        for u, r in self.models.items():
+            if n := dedupe.first_name(dedupe.model_name(r)):
+                names.setdefault(n, []).append(u)
+        todo = []
+        for uids in names.values():
+            if len(uids) < 2:
+                continue
+            for u in uids:
+                r = self.models[u]
+                have = r.get("bild_hash") or {}
+                todo += [(u, url) for url in dedupe.site_images(r)[:HASH_PICTURES] if (dedupe.file_key(url) or url) not in have]
+        done = 0
+        for u, url in todo[:limit]:
+            rec = self.models.get(u)
+            if rec is None:
+                continue
+            try:
+                path = self.image_dir / u / cache_key(url)
+                cached = await self.hass.async_add_executor_job(_read_cached, path)
+                if cached:
+                    data = cached[0]
+                else:
+                    await asyncio.sleep(REQUEST_DELAY.get(rec["site"], 5.0))
+                    status, data, _ = await self.fetcher.get_bytes(rec["site"], url)
+                    if status != 200 or not data:
+                        continue
+                h = await self.hass.async_add_executor_job(dhash, data)
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("Bildvergleich %s: %s", u, err)
+                continue
+            if h:
+                rec.setdefault("bild_hash", {})[dedupe.file_key(url) or url] = h
+                done += 1
+        if done:
+            _LOGGER.debug("Bildvergleich: %s neue Fingerabdrücke", done)
+            self._refresh_selection()
+            self._schedule_save()
+            self.async_update_listeners()
+        if len(todo) > limit:  # the rest with the next run (search interval)
+            _LOGGER.debug("Bildvergleich: noch %s Bilder offen", len(todo) - limit)
+
+    async def async_set_listing_image(self, uid: str, url: str) -> bool:
+        """Picture sent by the userscript (eroNity profile photo): used while the model has no other picture."""
+        rec = self.models.get(uid)
+        if rec is None or not url or (rec.get("listing") or {}).get("bild") == url:
+            return False
+        rec.setdefault("listing", {})["bild"] = url
+        self.invalidate(uid)
+        self.hass.async_create_task(self.async_cache_images(uid))
+        self._refresh_selection(data_changed=False)
+        self._schedule_save()
+        self.async_update_listeners()
+        return True
 
     def _links(self, rec: dict[str, Any]) -> list[dict[str, str]]:
         """Profile links of the model and of the same model on other sites."""
@@ -1124,6 +1294,27 @@ def _read_cached(path: Path) -> tuple[bytes, str] | None:
         ext = candidate.suffix.lstrip(".")
         return candidate.read_bytes(), {"jpg": "image/jpeg", "webp": "image/webp", "png": "image/png", "gif": "image/gif"}.get(ext, "image/jpeg")
     return None
+
+
+HASH_PICTURES = 4  # pictures per model that get a fingerprint
+
+
+def dhash(data: bytes) -> str | None:
+    """64-bit difference hash: survives scaling, recompression and a faint watermark."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    try:
+        with Image.open(BytesIO(data)) as im:
+            px = list(im.convert("L").resize((9, 8)).tobytes())
+    except Exception:  # noqa: BLE001 - not a picture
+        return None
+    bits = 0
+    for y in range(8):
+        for x in range(8):
+            bits = (bits << 1) | (px[y * 9 + x] > px[y * 9 + x + 1])
+    return f"{bits:016x}"
 
 
 def dauerhaft(rec: dict[str, Any]) -> bool:
