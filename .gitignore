@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# lokale Texte und Daten gehören nie ins Repository
+texte.yaml
+!custom_components/p6_companion/data/texte.yaml
+lokal/
+*.local.yaml

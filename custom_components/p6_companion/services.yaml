@@ -1,0 +1,70 @@
+reload_mappings:
+refresh:
+export_values:
+set_comment:
+  fields:
+    uid:
+      required: true
+      example: M0042
+      selector:
+        text:
+    kommentar:
+      selector:
+        text:
+          multiline: true
+haus_besuch:
+  fields:
+    haus:
+      required: true
+      example: Erotica
+      selector:
+        entity:
+          domain: zone
+    minuten:
+      default: 60
+      selector:
+        number:
+          min: 1
+          max: 720
+          unit_of_measurement: min
+    datum:
+      selector:
+        date:
+    test:
+      default: false
+      selector:
+        boolean:
+add_model:
+  fields:
+    name:
+      required: true
+      example: Anna
+      selector:
+        text:
+    url:
+      example: https://model-name-12345.6profis.de/
+      selector:
+        text:
+          type: url
+    haus:
+      example: Erotica
+      selector:
+        text:
+    status:
+      default: interessant
+      selector:
+        select:
+          options:
+            - interessant
+            - besucht
+    datum:
+      selector:
+        date:
+    kommentar:
+      selector:
+        text:
+          multiline: true
+    bilder:
+      example: anhaenge/Anna
+      selector:
+        text:

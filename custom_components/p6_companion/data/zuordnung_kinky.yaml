@@ -1,0 +1,523 @@
+# P6 Companion – Zuordnung kinky.nl -> 6profis-Schema
+#
+# optionen:      kinky-Schlüssel (englisch, siehe kinky_dienste.yaml) -> [Kategorie, Eintrag]; ~ = ignorieren.
+#                Die Seite zeigt je nach Sprache niederländische oder deutsche Texte – die Integration
+#                findet den Schlüssel über kinky_dienste.yaml. Zusätzlich dürfen hier auch angezeigte
+#                Texte (klein geschrieben) als Schlüssel stehen.
+#                Unbekannte Optionen landen in "Sonstiges (nicht zugeordnet)" und erscheinen als
+#                Reparaturhinweis in Home Assistant.
+# eigenschaften: Feldbezeichnung der Seite (nl/de) -> Sedcard-Feld
+# symbole:       Symbol in "Kinky 2.0" -> Sedcard-Feld
+# werte:         Übersetzung von Feldwerten (nl/de/Schlüssel -> deutscher Wert)
+#
+# Richtung wie bei 6profis: "bei mir" = am Model, "bei Dir" = am Kunden.
+# kinky "bij klant" / "aktiv" = am Kunden.
+#
+# Nach dem Ändern: Knopf "Zuordnungen neu laden" oder Dienst p6_companion.reload_mappings.
+
+# Stand der Datei. Eine eigene Fassung in <config>/p6_companion/ ersetzt diese Datei ganz und wird nie
+# überschrieben; ist sie älter als diese, steht ein Hinweis im Log.
+version: 3
+
+optionen:
+  anal:
+  - AV
+  - AV bei mir
+  anal at customer:
+  - AV
+  - AV bei Dir
+  anal without condom:
+  - AV
+  - AV ohne Gummi
+  anal play:
+  - AV
+  - Analspiele
+  between tits russian:
+  - Stellungen
+  - Spanisch
+  bisex:
+  - Sonstiges
+  - Bi-Spiele
+  blowjob:
+  - Französisch
+  - Französisch
+  blowjob without condom:
+  - Französisch
+  - Französisch ohne
+  bi-slave sessions:
+  - SM
+  - Bi-Sklavenspiele
+  cum swallow:
+  - Cumshot
+  - Schlucken
+  cardate:
+  - Escort
+  - Autodate
+  cumming in mouth:
+  - Cumshot
+  - Aufnahme
+  cumming on face:
+  - Cumshot
+  - GB
+  cbt cock and ball torture:
+  - SM
+  - CBT
+  deepthroat:
+  - Französisch
+  - DT
+  defloration service:
+  - Sonstiges
+  - Entjungferung
+  erotic massage:
+  - Massage
+  - Erotische Massage
+  facesitting:
+  - Stellungen
+  - Facesitting
+  feetlover:
+  - Sonstiges
+  - Schuh- und Fußer.
+  fingering:
+  - Sonstiges
+  - Fingerspiele
+  fisting:
+  - Sonstiges
+  - FF
+  fisting at customer:
+  - Sonstiges
+  - FF bei Dir
+  french kiss:
+  - Zärtlichkeiten
+  - Zungenküssen
+  fucking with condom:
+  - Sonstiges
+  - GV
+  foot worship:
+  - Sonstiges
+  - Schuh- und Fußer.
+  gagging / gags:
+  - SM
+  - Knebel
+  gangbang:
+  - Sonstiges
+  - Gangbang
+  gfe:
+  - Zärtlichkeiten
+  - GFE
+  golden shower:
+  - Sekt und Kaviar
+  - NS bei Dir
+  goldenshower by customer:
+  - Sekt und Kaviar
+  - NS bei mir
+  handjob:
+  - Massage
+  - Handmassage
+  kissing:
+  - Zärtlichkeiten
+  - Küssen
+  outdoor sex:
+  - Escort
+  - Outdoor
+  pussyeating:
+  - Zärtlichkeiten
+  - Lecken mit Lecktuch
+  pussyeating without dental dam:
+  - Zärtlichkeiten
+  - Lecken ohne Lecktuch
+  rimming:
+  - AV
+  - ZA bei Dir
+  # "Rimmen" ohne "bij klant": Rimming am Model (wie anal / anal at customer)
+  rimmen:
+  - AV
+  - ZA bei mir
+  sex:
+  - Sonstiges
+  - GV
+  sex without condom:
+  - Sonstiges
+  - GV ohne Gummi
+  soft sm:
+  - SM
+  - SM
+  spanking:
+  - SM
+  - Spanking
+  special clothing request:
+  - Kleidung
+  - Kostümierung
+  squirting:
+  - Sonstiges
+  - Squirting
+  strapon sex:
+  - SM
+  - Umschnalldildo
+  travestie:
+  - SM
+  - Travestie
+  trio m/f:
+  - Stellungen
+  - Dreier
+  trio m/m:
+  - Stellungen
+  - Dreier
+  video recording:
+  - Sonstiges
+  - Foto / Film
+  wrestling:
+  - SM
+  - Ringen
+  body-to-body:
+  - Massage
+  - Body to Body
+  lingam:
+  - Massage
+  - Lingam-Massage
+  massage with happy end:
+  - Massage
+  - Handmassage
+  nuru:
+  - Massage
+  - Nuru Massage
+  penis massage:
+  - Massage
+  - Handmassage
+  prostate massage:
+  - AV
+  - A-Massage
+  thais:
+  - Massage
+  - Thai Massage
+  yoni:
+  - Massage
+  - Yoni-Massage
+  ass worship:
+  - SM
+  - Arschanbetung
+  bondage:
+  - SM
+  - Bondage
+  boot/high heel worship:
+  - Sonstiges
+  - Schuh- und Fußer.
+  breath play:
+  - SM
+  - Atemkontrolle
+  candle wax play:
+  - SM
+  - Wachs
+  chasity belt:
+  - SM
+  - Keuschheitsgürtel
+  cock and balls:
+  - SM
+  - CBT
+  confinement:
+  - SM
+  - Einsperren
+  electro / violet want:
+  - SM
+  - Elektro
+  humiliation:
+  - SM
+  - Erniedrigung
+  lacquer / rubber:
+  - Kleidung
+  - Lack & Leder
+  masks:
+  - SM
+  - Masken
+  masturbation:
+  - Sonstiges
+  - Masturbation
+  money slaves:
+  - SM
+  - Geldsklaven
+  mummification:
+  - SM
+  - Mumifizierung
+  needles:
+  - SM
+  - Nadeln
+  nipple torture:
+  - SM
+  - Brustwarzenfolter
+  nursing:
+  - SM
+  - Klinik / Pflege
+  public exhibition:
+  - SM
+  - Öffentliche Vorführung
+  sounding:
+  - SM
+  - Harnröhrenspiele
+  spitting:
+  - SM
+  - Spucken
+  verbal humiliation:
+  - SM
+  - Verbale Erniedrigung
+  chatten:
+  - Online
+  - Chat
+  dickrating:
+  - Online
+  - Dickrating
+  dildo show:
+  - Online
+  - Dildoshow
+  dirty talk:
+  - Sonstiges
+  - Dirty Talk
+  face check:
+  - Online
+  - Face-Check
+  facetime:
+  - Online
+  - Videochat
+  fans only:
+  - Online
+  - OnlyFans
+  joi - jerk-of instructions:
+  - Online
+  - Wichsanleitung
+  kik:
+  - Online
+  - Chat
+  live horny stories:
+  - Online
+  - Geile Geschichten
+  online femdom:
+  - Online
+  - Online-Domina
+  online findom:
+  - Online
+  - Findom
+  phone sex:
+  - Online
+  - Telefonsex
+  role play game:
+  - SM
+  - Rollenspiele
+  sissyplay:
+  - SM
+  - Sissyplay
+  snapchat:
+  - Online
+  - Chat
+  squirtshow:
+  - Online
+  - Squirtshow
+  telegram:
+  - Online
+  - Chat
+  video call:
+  - Online
+  - Videochat
+  webcam:
+  - Escort
+  - Livecam-Chat
+  whatsapp:
+  - Online
+  - Chat
+  zoom:
+  - Online
+  - Videochat
+  teams:
+  - Online
+  - Videochat
+  photos on request:
+  - Online
+  - Fotos auf Anfrage
+  videos on request:
+  - Online
+  - Videos auf Anfrage
+  tantra massage:
+  - Massage
+  - Tantra Massage
+  sm massage:
+  - Massage
+  - Bizarr Massage
+  pornstar:
+  - Sonstiges
+  - Pornostar
+  high class:
+  - Escort
+  - High Class
+  hotel:
+  - Escort
+  - Hotelbesuche
+  wapdate:
+  - Escort
+  - Wapdate
+  dinner date:
+  - Escort
+  - Dinnerdate
+  bdsm customer dominant:
+  - SM
+  - Devot (Kunde dominant)
+  bdsm customer submissive:
+  - SM
+  - Sklavenbeh.
+eigenschaften:
+  kleur haar: haarfarbe
+  haarkleur: haarfarbe
+  haarfarbe: haarfarbe
+  lengte: groesse
+  größe: groesse
+  cupmaat: koerbchen
+  körbchengröße: koerbchen
+  afkomst: hauttyp
+  herkunft: hauttyp
+  lichaamsbouw: figur
+  körperbau: figur
+  seksuele geaardheid: orientierung
+  sexuelle vorliebe: orientierung
+  sexuelle orientierung: orientierung
+  talen: sprachen
+  sprachen: sprachen
+  gewicht: gewicht
+  leeftijd: alter
+  alter: alter
+  tatoeages: tattoos
+  tattoos: tattoos
+  piercings: piercings
+  roker: raucher
+  raucher: raucher
+symbole:
+  icon-translate: sprachen
+  icon-essentials: hauttyp
+  icon-magnet: orientierung
+  icon-straighten: groesse
+  icon-accessibility: figur
+  icon-hair: haarfarbe
+  icon-boobs-dot: koerbchen
+werte:
+  a: a
+  aa: aa
+  afrikaans: afrikanisch
+  afrikanisch: afrikanisch
+  afro american: afrikanisch
+  american: nordamerikanisch
+  anders: andere
+  arabic: arabisch
+  arabisch: arabisch
+  asian: asiatisch
+  asiatisch: asiatisch
+  athletic: athletisch
+  athletisch: athletisch
+  atletisch: athletisch
+  aziatisch: asiatisch
+  b: b
+  biseksueel: bisexuell
+  bisexual: bisexuell
+  bisexuell: bisexuell
+  black: schwarz
+  blond: blond
+  blonde: blond
+  brasilianisch: brasilianisch
+  braun: braun
+  braziliaans: brasilianisch
+  brazilian: brasilianisch
+  brown: braun
+  bruin: braun
+  c: c
+  chinees: chinesisch
+  chinese: chinesisch
+  chinesisch: chinesisch
+  chubby: mollig
+  couple: paar
+  d: d
+  dark blonde: dunkelblond
+  deutsch: deutsch
+  dick: dick
+  different: andere
+  dik: dick
+  donkerblond: dunkelblond
+  duits: deutsch
+  dunkelblond: dunkelblond
+  dutch: niederländisch
+  e (dd): E
+  eastern european: osteuropäisch
+  engels: englisch
+  englisch: englisch
+  english: englisch
+  escort: hausbesuch
+  european: europäisch
+  europees: europäisch
+  europäisch: europäisch
+  f: f
+  fat: dick
+  female: girl
+  frans: französisch
+  französisch: französisch
+  frauen: girl
+  french: französisch
+  g: g
+  gay: gay
+  german: deutsch
+  grau: grau
+  gray: grau
+  grijs: grau
+  h: h
+  hausbesuch: hausbesuch
+  hetero: hetero
+  hindoestaans: hindustani
+  hindustani: hindustani
+  i: i
+  latina: südamerikanisch
+  lesbian: lesbisch
+  lesbisch: lesbisch
+  male: boy
+  mannen: boy
+  marokkaans: marokkanisch
+  marokkanisch: marokkanisch
+  mollig: mollig
+  moroccan: marokkanisch
+  männer: boy
+  nederlands: niederländisch
+  niederländisch: niederländisch
+  noord-amerikaans: nordamerikanisch
+  nordamerikanisch: nordamerikanisch
+  normaal: normal
+  normal: normal
+  oost europees: osteuropäisch
+  osteuropäisch: osteuropäisch
+  paare: paar
+  polieren: polnisch
+  polish: polnisch
+  pools: polnisch
+  privatwohnung: privatwohnung
+  prive ontvangst: privatwohnung
+  privé ontvangst: privatwohnung
+  raamprostitutie: fenster
+  red: rot
+  rood: rot
+  rot: rot
+  russian: russisch
+  russisch: russisch
+  schlank: schlank
+  schwarz: schwarz
+  shemales: trans
+  slank: schlank
+  slim: schlank
+  southern european: südeuropäisch
+  spaans: spanisch
+  spanisch: spanisch
+  spanish: spanisch
+  stellen: paar
+  straight: hetero
+  südamerikanisch: südamerikanisch
+  südeuropäisch: südeuropäisch
+  thai: thailändisch
+  thailändisch: thailändisch
+  thais: thailändisch
+  transexual: trans
+  turkish: türkisch
+  turks: türkisch
+  türkisch: türkisch
+  vrouwen: girl
+  zuid amerikaans: südamerikanisch
+  zuid europees: südeuropäisch
+  zwart: schwarz

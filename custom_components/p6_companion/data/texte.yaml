@@ -1,0 +1,48 @@
+# P6 Companion – Texte
+#
+# Neutrale Vorgaben. Eigene Wörter gehören in <config>/p6_companion/texte.yaml: dort nur die Schlüssel
+# eintragen, die anders heißen sollen. Diese Datei wird von der Integration nie verändert.
+# {platzhalter} werden beim Anzeigen gefüllt und müssen erhalten bleiben.
+# Nach dem Ändern: Dienst p6_companion.reload_mappings (kein Neustart nötig, außer bei name und telegram.befehl).
+
+version: 1
+
+name: P6 Companion
+
+status:
+  besucht: Besucht
+  besucht_am: Besucht am
+  besucht_klein: besucht
+  besucht_am_datum: "besucht am {datum}"
+  dauerhaft: "dauerhaft gespeichert"
+
+entitaet:
+  besuchte_models: Besuchte Models
+
+telegram:
+  befehl: p6
+  menue: "<b>Models</b>\n{auswahl} gelistet · {merk} gemerkt · {besucht} besucht"
+  liste_besucht: Besuchte Models
+  leer_preset: Kein passendes Model gelistet.
+  leer_besucht: Noch kein Model als besucht markiert.
+  knopf_besucht: ✅ Besucht
+  knopf_besucht_an: ✅ Besucht ✓
+  gesetzt_besucht: Als besucht markiert.
+  entfernt_besucht: Nicht mehr als besucht markiert.
+
+haus:
+  frage: "Du warst {dauer} im <b>{haus}</b>.\nWelches Model hast Du besucht?"
+  name_frage: Wie heißt sie? Schick mir den Namen als Antwort.
+  nichts: "Kein Eintrag für {haus}."
+  model_einzahl: Model
+  model_mehrzahl: Models
+  fertig: "Eingetragen: {datum} · {haus} · {namen} · {n} {models} ({neu} neu) · {kosten} · {dauer} · {anmerkung}"
+  fertig_ohne: "Als besucht markiert: {namen}. Ohne Tabelle (menue.yaml, haus: tabelle) keine Zeile."
+  test_fertig: "🧪 TEST – nicht eingetragen. Die Zeile wäre: {datum} · {haus} · {namen} · {n} {models} ({neu} neu) · {kosten} · {dauer} · {anmerkung}"
+  todo_beschreibung: "Besucht {datum}"
+  todo_uebernommen: " und in die Liste der Besuchten übernommen"
+
+tagebuch:
+  blatt: Tagebuch
+  einzahl: Model
+  mehrzahl: Models

@@ -1,0 +1,74 @@
+"""Constants for P6 Companion."""
+
+from __future__ import annotations
+
+DOMAIN = "p6_companion"
+NAME = "P6 Companion"
+VERSION = "2.0.0"  # keep in line with manifest.json
+
+SUBENTRY_SEARCH = "search"
+
+# search subentry data
+CONF_SITE = "site"
+CONF_URL = "url"
+CONF_MAX_KM = "max_km"
+CONF_LAT = "latitude"
+CONF_LON = "longitude"
+
+# hub options
+OPT_SCAN_INTERVAL = "scan_interval"
+OPT_REFRESH = {"6profis": "refresh_6profis", "kaufmich": "refresh_kaufmich", "kinky": "refresh_kinky"}
+OPT_GRACE = "loeschfrist_tage"  # days an unlisted model is kept after "Interessant"/"Besucht" was switched off
+OPT_FLARESOLVERR = "flaresolverr_url"
+OPT_HIDDEN_FIELDS = "hidden_fields"
+OPT_HIDDEN_CATS = "hidden_categories"
+OPT_HIDDEN_ITEMS = "hidden_items"  # ["Kategorie|Eintrag", ...]
+OPT_GENDER = "geschlecht"
+OPT_FIGUR = "figur_grenzen"
+OPT_TG_ENTRY = "telegram_config_entry"  # Telegram bot of the menu (empty: the only one)
+OPT_TG_CHAT = "telegram_chat_id"  # chat of the menu (0: no menu)
+OPT_VORLIEBEN = "vorlieben_anzahl"  # number of Vorlieben filters (even, 2..20)  # {level: [bmi_from, bmi_to, konf_from, konf_to]}
+GENDERS = ["Girl", "Trans", "Boy", "Paar"]
+
+DEFAULTS = {
+    OPT_SCAN_INTERVAL: 30,  # minutes
+    "refresh_6profis": 24,  # hours; 6profis: only once, 24 h after first appearance
+    "refresh_kaufmich": 6,
+    "refresh_kinky": 24,
+    OPT_GRACE: 3,  # days
+    OPT_FLARESOLVERR: "",
+    OPT_HIDDEN_FIELDS: [],
+    OPT_HIDDEN_CATS: [],
+    OPT_HIDDEN_ITEMS: [],
+    OPT_GENDER: "Girl",
+    OPT_FIGUR: {},
+    OPT_VORLIEBEN: 10,
+    OPT_TG_ENTRY: "",
+    OPT_TG_CHAT: 0,
+}
+
+# every model of these sites is a "Hure" (kaufmich: activities from the profile)
+DEFAULT_KATEGORIE = {"6profis": ["Hure"], "kinky": ["Hure"]}
+DEFAULT_MAX_KM = 50
+
+SITES = ("6profis", "kaufmich", "kinky")
+SITE_NAMES = {"6profis": "6profis.de", "kaufmich": "kaufmich.com", "kinky": "kinky.nl", "eigen": "eigene Angabe"}
+
+# minimum seconds between two requests to the same site
+REQUEST_DELAY = {"6profis": 4.0, "kaufmich": 3.0, "kinky": 20.0, "geo": 1.2}
+
+EVENT_NEW = f"{DOMAIN}_neues_model"
+SIGNAL_NEW_MODEL = f"{DOMAIN}_new_model_{{}}"
+
+IMAGE_URL = "/api/p6_companion/bild/{uid}/{idx}"
+OWN_IMAGES = "eigene_bilder"  # folder in config/p6_companion with own photos per model
+OWN_PREFIX = "eigen:"
+
+STATUS_LISTED = "gelistet"
+STATUS_KEPT = "nicht_gelistet"
+STATUS_PERMANENT = "dauerhaft"
+
+# extra "fields" that can be marked as not relevant
+EXTRA_HIDEABLE = {"preise": "Preise", "beschreibung": "Beschreibung"}
+
+EXPORT_FILE = "werte_export.json"

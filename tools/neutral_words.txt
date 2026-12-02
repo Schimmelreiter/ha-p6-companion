@@ -1,0 +1,12 @@
+# Woerter, die auch in neutralen Texten vorkommen duerfen (einzelne Woerter, keine ganzen lokalen Texte)
+Scan
+Welche
+Beruf
+behaart
+arrangiert
+Einzelwohnung
+blank
+Fingern
+Alte
+Sprache
+Gibt

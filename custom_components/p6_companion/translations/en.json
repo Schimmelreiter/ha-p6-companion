@@ -1,0 +1,395 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "P6 Companion",
+        "description": "Sets up P6 Companion. Add searches afterwards via “Add search”."
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Main settings",
+        "data": {
+          "scan_interval": "Check searches every",
+          "refresh_6profis": "6profis: reload profile after",
+          "refresh_kaufmich": "kaufmich: refresh profiles every",
+          "refresh_kinky": "kinky: refresh profiles every",
+          "flaresolverr_url": "FlareSolverr URL",
+          "hidden_fields": "Irrelevant fields",
+          "hidden_categories": "Irrelevant preference categories",
+          "geschlecht": "Gender",
+          "vorlieben_anzahl": "Number of preference filters",
+          "loeschfrist_tage": "Grace period after unmarking",
+          "telegram_config_entry": "Telegram bot of the menu",
+          "telegram_chat_id": "Telegram chat of the menu"
+        },
+        "data_description": {
+          "refresh_6profis": "6profis profiles are loaded on appearance and once more after this time.",
+          "flaresolverr_url": "e.g. http://127.0.0.1:8191 – only needed if kinky.nl shows Cloudflare checks.",
+          "hidden_fields": "Neither stored as attribute nor shown on cards.",
+          "geschlecht": "Models of another gender are not created. Gender is not shown anywhere.",
+          "hidden_categories": "In the next step you can deselect single entries of the remaining categories.",
+          "vorlieben_anzahl": "Even number 2–20.",
+          "loeschfrist_tage": "Marked models are kept permanently; after unmarking an unlisted model it is deleted after this period.",
+          "telegram_config_entry": "Empty: the only Telegram bot.",
+          "telegram_chat_id": "Chat ID that may use the menu (command: texte.yaml, telegram.befehl, default /p6); empty: no menu."
+        }
+      },
+      "vorlieben": {
+        "title": "Irrelevant preferences",
+        "description": "Per category select the entries that are not relevant. Hidden categories are not listed; they take precedence."
+      },
+      "figur": {
+        "title": "Figure",
+        "description": "Bounds per level. Order: BMI from height and weight, then the site's statement, then dress size. Empty = open; both empty = not used."
+      }
+    }
+  },
+  "config_subentries": {
+    "search": {
+      "initiate_flow": {
+        "user": "Add search"
+      },
+      "entry_type": "Search",
+      "step": {
+        "user": {
+          "title": "Add search",
+          "data": {
+            "site": "Site",
+            "name": "Search name",
+            "url": "URL (search or club page)",
+            "max_km": "Maximum distance (0 = unlimited)",
+            "latitude": "Latitude (optional)",
+            "longitude": "Longitude (optional)"
+          },
+          "data_description": {
+            "url": "Set up the search in your browser and paste the address bar URL. For club pages use the club page URL. kaufmich: sorting is a paid feature and is ignored. 6profis: house sites with their own domain (e.g. …/team/) work too.",
+            "max_km": "Applies to radius searches; club pages are always read completely.",
+            "latitude": "Only needed for kinky.nl if the centre should not be the Home Assistant location."
+          }
+        },
+        "reconfigure": {
+          "title": "Change search",
+          "data": {
+            "site": "Site",
+            "name": "Search name",
+            "url": "URL (search or club page)",
+            "max_km": "Maximum distance (0 = unlimited)",
+            "latitude": "Latitude (optional)",
+            "longitude": "Longitude (optional)"
+          },
+          "data_description": {
+            "url": "Set up the search in your browser and paste the address bar URL. For club pages use the club page URL. kaufmich: sorting is a paid feature and is ignored. 6profis: house sites with their own domain (e.g. …/team/) work too.",
+            "max_km": "Applies to radius searches; club pages are always read completely.",
+            "latitude": "Only needed for kinky.nl if the centre should not be the Home Assistant location."
+          }
+        }
+      },
+      "error": {
+        "invalid_url": "Not a valid http(s) URL.",
+        "wrong_site": "The URL does not belong to the selected site.",
+        "no_house_site": "The page does not belong to a house on 6profis.de.",
+        "cannot_fetch": "The page could not be loaded.",
+        "no_tiles": "No model tiles found on the page."
+      },
+      "abort": {
+        "reconfigure_successful": "Search changed."
+      }
+    }
+  },
+  "selector": {},
+  "entity": {
+    "sensor": {
+      "auswahl": {
+        "name": "Selection"
+      },
+      "besucht_liste": {
+        "name": "Visited models"
+      },
+      "gelistet": {
+        "name": "Listed models"
+      },
+      "treffer": {
+        "name": "Hits"
+      },
+      "neu": {
+        "name": "New models"
+      },
+      "letzter_lauf": {
+        "name": "Last run"
+      },
+      "profil": {
+        "name": "Profile"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "gelistet": "listed",
+          "nicht_gelistet": "no longer listed",
+          "dauerhaft": "kept permanently"
+        }
+      }
+    },
+    "switch": {
+      "interessant": {
+        "name": "Interesting"
+      },
+      "besucht": {
+        "name": "Visited"
+      },
+      "filter_nur_interessant": {
+        "name": "Only interesting"
+      },
+      "filter_pflicht": {
+        "name": "Mandatory: {kriterium}"
+      },
+      "filter_nur_anwesend": {
+        "name": "Only present"
+      }
+    },
+    "date": {
+      "besucht_am": {
+        "name": "Visited on"
+      }
+    },
+    "select": {
+      "filter_koerbchen_min": {
+        "name": "Cup size"
+      },
+      "filter_hauttyp": {
+        "name": "Skin type"
+      },
+      "filter_haarfarbe": {
+        "name": "Hair colour"
+      },
+      "filter_herkunft": {
+        "name": "Country of origin"
+      },
+      "filter_sprache": {
+        "name": "Languages"
+      },
+      "filter_temperament": {
+        "name": "Temperament"
+      },
+      "filter_tattoos": {
+        "name": "Tattoos"
+      },
+      "filter_intimrasur": {
+        "name": "Intimate shave"
+      },
+      "filter_quelle": {
+        "name": "Site"
+      },
+      "filter_vorliebe_1": {
+        "name": "Preference 1"
+      },
+      "filter_vorliebe_2": {
+        "name": "Preference 2"
+      },
+      "filter_vorliebe_3": {
+        "name": "Preference 3"
+      },
+      "filter_sortierung": {
+        "name": "Sort order"
+      },
+      "filter_vorliebe_4": {
+        "name": "Preference 4"
+      },
+      "filter_vorliebe_5": {
+        "name": "Preference 5"
+      },
+      "filter_vorliebe_6": {
+        "name": "Preference 6"
+      },
+      "filter_figur_min": {
+        "name": "Figure from"
+      },
+      "filter_figur_max": {
+        "name": "Figure up to"
+      },
+      "filter_piercings": {
+        "name": "Piercings"
+      },
+      "filter_kategorie": {
+        "name": "Category"
+      },
+      "filter_vorliebe_7": {
+        "name": "Preference 7"
+      },
+      "filter_vorliebe_8": {
+        "name": "Preference 8"
+      },
+      "filter_vorliebe_9": {
+        "name": "Preference 9"
+      },
+      "filter_vorliebe_10": {
+        "name": "Preference 10"
+      },
+      "filter_vorliebe_11": {
+        "name": "Preference 11"
+      },
+      "filter_vorliebe_12": {
+        "name": "Preference 12"
+      },
+      "filter_vorliebe_13": {
+        "name": "Preference 13"
+      },
+      "filter_vorliebe_14": {
+        "name": "Preference 14"
+      },
+      "filter_vorliebe_15": {
+        "name": "Preference 15"
+      },
+      "filter_vorliebe_16": {
+        "name": "Preference 16"
+      },
+      "filter_vorliebe_17": {
+        "name": "Preference 17"
+      },
+      "filter_vorliebe_18": {
+        "name": "Preference 18"
+      },
+      "filter_vorliebe_19": {
+        "name": "Preference 19"
+      },
+      "filter_vorliebe_20": {
+        "name": "Preference 20"
+      },
+      "filter_haarlaenge_min": {
+        "name": "Hair length from"
+      },
+      "filter_haarlaenge_max": {
+        "name": "Hair length to"
+      },
+      "filter_brueste": {
+        "name": "Breasts"
+      }
+    },
+    "number": {
+      "filter_entfernung_max": {
+        "name": "Distance up to"
+      },
+      "filter_alter_min": {
+        "name": "Age from"
+      },
+      "filter_alter_max": {
+        "name": "Age up to"
+      },
+      "filter_groesse_min": {
+        "name": "Height from"
+      },
+      "filter_groesse_max": {
+        "name": "Height up to"
+      },
+      "filter_karten": {
+        "name": "Number of cards"
+      }
+    },
+    "button": {
+      "jetzt_pruefen": {
+        "name": "Check now"
+      },
+      "zuordnung_neu_laden": {
+        "name": "Reload mappings"
+      },
+      "werte_exportieren": {
+        "name": "Export values"
+      }
+    }
+  },
+  "issues": {
+    "unmapped": {
+      "title": "{site}: {count} unmapped values",
+      "description": "These values from {site} are not mapped and appear under “Sonstiges (nicht zugeordnet)”:\n\n{values}\n\nAdd them to `config/p6_companion/{file}` and run `p6_companion.reload_mappings`."
+    }
+  },
+  "services": {
+    "haus_besuch": {
+      "name": "Brothel visit",
+      "description": "Starts the Telegram question after a house visit (which models, costs, diary row).",
+      "fields": {
+        "haus": {
+          "name": "Brothel",
+          "description": "Name or zone of the house (zone with the label from menue.yaml, default haus)."
+        },
+        "minuten": {
+          "name": "Minutes",
+          "description": ""
+        },
+        "datum": {
+          "name": "Date",
+          "description": ""
+        },
+        "test": {
+          "name": "Test",
+          "description": "Run the dialog without marking anybody or writing a row."
+        }
+      }
+    },
+    "set_comment": {
+      "name": "Set comment",
+      "description": "Stores an own comment for a model (empty removes it).",
+      "fields": {
+        "uid": {
+          "name": "Model",
+          "description": "UID, e.g. M0042"
+        },
+        "kommentar": {
+          "name": "Comment",
+          "description": ""
+        }
+      }
+    },
+    "reload_mappings": {
+      "name": "Reload mappings",
+      "description": "Reloads ersetzungen.yaml and the mapping files."
+    },
+    "refresh": {
+      "name": "Check now",
+      "description": "Checks all searches now."
+    },
+    "export_values": {
+      "name": "Export values",
+      "description": "Writes all occurring values and preferences to config/p6_companion/werte_export.json."
+    },
+    "add_model": {
+      "name": "Add model",
+      "description": "Adds a model by hand (or marks the existing one with this profile address).",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": ""
+        },
+        "url": {
+          "name": "Profile address",
+          "description": "6profis, kinky or kaufmich: the profile is loaded once; other sites are kept as link."
+        },
+        "haus": {
+          "name": "House",
+          "description": ""
+        },
+        "status": {
+          "name": "Status",
+          "description": "interessant or besucht"
+        },
+        "datum": {
+          "name": "Date",
+          "description": "Day of the visit (besucht)"
+        },
+        "kommentar": {
+          "name": "Comment",
+          "description": ""
+        },
+        "bilder": {
+          "name": "Pictures folder",
+          "description": "Folder below <config>/p6_companion whose pictures become the model's own photos"
+        }
+      }
+    }
+  }
+}

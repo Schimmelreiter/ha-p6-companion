@@ -1,0 +1,395 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "P6 Companion",
+        "description": "Richtet den P6 Companion ein. Suchen fügst du danach in der Integration über „Suche hinzufügen“ hinzu."
+      }
+    },
+    "abort": {
+      "already_configured": "P6 Companion ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Haupteinstellungen",
+        "data": {
+          "scan_interval": "Suchen prüfen alle",
+          "refresh_6profis": "6profis: Profil erneut laden nach",
+          "refresh_kaufmich": "kaufmich: Profile auffrischen alle",
+          "refresh_kinky": "kinky: Profile auffrischen alle",
+          "flaresolverr_url": "FlareSolverr-Adresse",
+          "hidden_fields": "Nicht relevante Angaben",
+          "hidden_categories": "Nicht relevante Vorlieben-Kategorien",
+          "geschlecht": "Geschlecht",
+          "vorlieben_anzahl": "Anzahl Vorlieben im Filter",
+          "loeschfrist_tage": "Löschfrist nach Abwahl",
+          "telegram_config_entry": "Telegram-Bot für das Menü",
+          "telegram_chat_id": "Telegram-Chat für das Menü"
+        },
+        "data_description": {
+          "refresh_6profis": "6profis-Profile werden einmal beim Auftauchen und einmal nach dieser Zeit geladen.",
+          "flaresolverr_url": "z. B. http://127.0.0.1:8191 – nur nötig, wenn kinky.nl Cloudflare-Prüfungen zeigt.",
+          "hidden_fields": "Werden weder als Attribut gespeichert noch auf Karten angezeigt.",
+          "geschlecht": "Models mit anderem Geschlecht werden nicht angelegt. Das Geschlecht wird nirgends angezeigt.",
+          "hidden_categories": "Im nächsten Schritt kannst du einzelne Vorlieben der übrigen Kategorien abwählen.",
+          "vorlieben_anzahl": "Gerade Zahl von 2 bis 20; je zwei stehen in einer Zeile der Filterkarte.",
+          "loeschfrist_tage": "Models mit „Interessant“, „Besucht“ oder eigenem Kommentar bleiben dauerhaft gespeichert. Fällt das bei einem nicht mehr gelisteten Model weg, wird es erst nach dieser Frist gelöscht.",
+          "telegram_config_entry": "Leer: der einzige Telegram-Bot.",
+          "telegram_chat_id": "Chat-ID, die das Menü benutzen darf (Befehl: texte.yaml, telegram.befehl, Standard /p6); leer: kein Menü."
+        }
+      },
+      "vorlieben": {
+        "title": "Nicht relevante Vorlieben",
+        "description": "Je Kategorie die Einträge wählen, die nicht relevant sind. Sie erscheinen weder auf Karten noch als Attribut oder in der Filterauswahl. Ausgeblendete Kategorien fehlen hier, sie haben Vorrang."
+      },
+      "figur": {
+        "title": "Figur",
+        "description": "Grenzen je Stufe. Reihenfolge: zuerst BMI aus Größe und Gewicht, dann die Angabe der Seite, zuletzt die Konfektion. Passt der BMI auf mehrere Stufen, entscheidet die Angabe der Seite. Leeres Feld = offen; sind beide Felder leer, wird die Stufe auf diesem Weg nicht ermittelt."
+      }
+    }
+  },
+  "config_subentries": {
+    "search": {
+      "initiate_flow": {
+        "user": "Suche hinzufügen"
+      },
+      "entry_type": "Suche",
+      "step": {
+        "user": {
+          "title": "Suche hinzufügen",
+          "data": {
+            "site": "Seite",
+            "name": "Name der Suche",
+            "url": "Adresse (Suche oder Club-Seite)",
+            "max_km": "Höchstentfernung (0 = unbegrenzt)",
+            "latitude": "Breitengrad (optional)",
+            "longitude": "Längengrad (optional)"
+          },
+          "data_description": {
+            "url": "Suche im Browser einstellen und die Adresse aus der Adresszeile einfügen. Für Club-Seiten die Adresse der Club-Seite. kaufmich: Sortierung ist eine Plus-Funktion und wird ignoriert. 6profis: auch Hausseiten mit eigener Adresse (z. B. …/team/ oder /damen/) sind möglich.",
+            "max_km": "Gilt für Umkreissuchen; Club-Seiten werden immer vollständig gelesen.",
+            "latitude": "Nur für kinky.nl nötig, wenn nicht der Home-Assistant-Standort der Mittelpunkt sein soll."
+          }
+        },
+        "reconfigure": {
+          "title": "Suche ändern",
+          "data": {
+            "site": "Seite",
+            "name": "Name der Suche",
+            "url": "Adresse (Suche oder Club-Seite)",
+            "max_km": "Höchstentfernung (0 = unbegrenzt)",
+            "latitude": "Breitengrad (optional)",
+            "longitude": "Längengrad (optional)"
+          },
+          "data_description": {
+            "url": "Suche im Browser einstellen und die Adresse aus der Adresszeile einfügen. Für Club-Seiten die Adresse der Club-Seite. kaufmich: Sortierung ist eine Plus-Funktion und wird ignoriert. 6profis: auch Hausseiten mit eigener Adresse (z. B. …/team/ oder /damen/) sind möglich.",
+            "max_km": "Gilt für Umkreissuchen; Club-Seiten werden immer vollständig gelesen.",
+            "latitude": "Nur für kinky.nl nötig, wenn nicht der Home-Assistant-Standort der Mittelpunkt sein soll."
+          }
+        }
+      },
+      "error": {
+        "invalid_url": "Keine gültige http(s)-Adresse.",
+        "wrong_site": "Die Adresse gehört nicht zur gewählten Seite.",
+        "no_house_site": "Die Seite gehört zu keinem Haus auf 6profis.de.",
+        "cannot_fetch": "Die Seite konnte nicht geladen werden.",
+        "no_tiles": "Auf der Seite wurden keine Model-Kacheln gefunden."
+      },
+      "abort": {
+        "reconfigure_successful": "Suche geändert."
+      }
+    }
+  },
+  "selector": {},
+  "entity": {
+    "sensor": {
+      "auswahl": {
+        "name": "Auswahl"
+      },
+      "besucht_liste": {
+        "name": "Besuchte Models"
+      },
+      "gelistet": {
+        "name": "Gelistete Models"
+      },
+      "treffer": {
+        "name": "Treffer"
+      },
+      "neu": {
+        "name": "Neue Models"
+      },
+      "letzter_lauf": {
+        "name": "Letzter Lauf"
+      },
+      "profil": {
+        "name": "Profil"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "gelistet": "gelistet",
+          "nicht_gelistet": "nicht mehr gelistet",
+          "dauerhaft": "dauerhaft gespeichert"
+        }
+      }
+    },
+    "switch": {
+      "interessant": {
+        "name": "Interessant"
+      },
+      "besucht": {
+        "name": "Besucht"
+      },
+      "filter_nur_interessant": {
+        "name": "Nur interessante"
+      },
+      "filter_pflicht": {
+        "name": "Pflicht: {kriterium}"
+      },
+      "filter_nur_anwesend": {
+        "name": "Nur anwesende"
+      }
+    },
+    "date": {
+      "besucht_am": {
+        "name": "Besucht am"
+      }
+    },
+    "select": {
+      "filter_koerbchen_min": {
+        "name": "Körbchengröße"
+      },
+      "filter_hauttyp": {
+        "name": "Hauttyp"
+      },
+      "filter_haarfarbe": {
+        "name": "Haarfarbe"
+      },
+      "filter_herkunft": {
+        "name": "Herkunftsland"
+      },
+      "filter_sprache": {
+        "name": "Sprachen"
+      },
+      "filter_temperament": {
+        "name": "Temperament"
+      },
+      "filter_tattoos": {
+        "name": "Tattoos"
+      },
+      "filter_intimrasur": {
+        "name": "Intimrasur"
+      },
+      "filter_quelle": {
+        "name": "Seite"
+      },
+      "filter_vorliebe_1": {
+        "name": "Vorliebe 1"
+      },
+      "filter_vorliebe_2": {
+        "name": "Vorliebe 2"
+      },
+      "filter_vorliebe_3": {
+        "name": "Vorliebe 3"
+      },
+      "filter_sortierung": {
+        "name": "Sortierung"
+      },
+      "filter_vorliebe_4": {
+        "name": "Vorliebe 4"
+      },
+      "filter_vorliebe_5": {
+        "name": "Vorliebe 5"
+      },
+      "filter_vorliebe_6": {
+        "name": "Vorliebe 6"
+      },
+      "filter_figur_min": {
+        "name": "Figur ab"
+      },
+      "filter_figur_max": {
+        "name": "Figur bis"
+      },
+      "filter_piercings": {
+        "name": "Piercings"
+      },
+      "filter_kategorie": {
+        "name": "Kategorie"
+      },
+      "filter_vorliebe_7": {
+        "name": "Vorliebe 7"
+      },
+      "filter_vorliebe_8": {
+        "name": "Vorliebe 8"
+      },
+      "filter_vorliebe_9": {
+        "name": "Vorliebe 9"
+      },
+      "filter_vorliebe_10": {
+        "name": "Vorliebe 10"
+      },
+      "filter_vorliebe_11": {
+        "name": "Vorliebe 11"
+      },
+      "filter_vorliebe_12": {
+        "name": "Vorliebe 12"
+      },
+      "filter_vorliebe_13": {
+        "name": "Vorliebe 13"
+      },
+      "filter_vorliebe_14": {
+        "name": "Vorliebe 14"
+      },
+      "filter_vorliebe_15": {
+        "name": "Vorliebe 15"
+      },
+      "filter_vorliebe_16": {
+        "name": "Vorliebe 16"
+      },
+      "filter_vorliebe_17": {
+        "name": "Vorliebe 17"
+      },
+      "filter_vorliebe_18": {
+        "name": "Vorliebe 18"
+      },
+      "filter_vorliebe_19": {
+        "name": "Vorliebe 19"
+      },
+      "filter_vorliebe_20": {
+        "name": "Vorliebe 20"
+      },
+      "filter_haarlaenge_min": {
+        "name": "Haarlänge ab"
+      },
+      "filter_haarlaenge_max": {
+        "name": "Haarlänge bis"
+      },
+      "filter_brueste": {
+        "name": "Brüste"
+      }
+    },
+    "number": {
+      "filter_entfernung_max": {
+        "name": "Entfernung bis"
+      },
+      "filter_alter_min": {
+        "name": "Alter ab"
+      },
+      "filter_alter_max": {
+        "name": "Alter bis"
+      },
+      "filter_groesse_min": {
+        "name": "Größe ab"
+      },
+      "filter_groesse_max": {
+        "name": "Größe bis"
+      },
+      "filter_karten": {
+        "name": "Anzahl Karten"
+      }
+    },
+    "button": {
+      "jetzt_pruefen": {
+        "name": "Jetzt prüfen"
+      },
+      "zuordnung_neu_laden": {
+        "name": "Zuordnungen neu laden"
+      },
+      "werte_exportieren": {
+        "name": "Werte exportieren"
+      }
+    }
+  },
+  "issues": {
+    "unmapped": {
+      "title": "{site}: {count} Angaben ohne Zuordnung",
+      "description": "Diese Angaben von {site} sind keiner 6profis-Kategorie zugeordnet und erscheinen unter „Sonstiges (nicht zugeordnet)“:\n\n{values}\n\nTrage sie in `config/p6_companion/{file}` ein und führe den Dienst `p6_companion.reload_mappings` aus."
+    }
+  },
+  "services": {
+    "haus_besuch": {
+      "name": "Hausbesuch",
+      "description": "Startet die Telegram-Frage nach einem Hausbesuch (welche Models, Kosten, Zeile im Tagebuch).",
+      "fields": {
+        "haus": {
+          "name": "Haus",
+          "description": "Name oder Zone des Hauses (Zone mit dem Label aus menue.yaml, Standard haus)."
+        },
+        "minuten": {
+          "name": "Minuten",
+          "description": ""
+        },
+        "datum": {
+          "name": "Datum",
+          "description": ""
+        },
+        "test": {
+          "name": "Test",
+          "description": "Dialog durchspielen, ohne jemanden zu markieren oder eine Zeile einzutragen."
+        }
+      }
+    },
+    "set_comment": {
+      "name": "Kommentar setzen",
+      "description": "Speichert einen eigenen Kommentar zu einem Model (leer löscht ihn).",
+      "fields": {
+        "uid": {
+          "name": "Model",
+          "description": "UID, e.g. M0042"
+        },
+        "kommentar": {
+          "name": "Kommentar",
+          "description": ""
+        }
+      }
+    },
+    "reload_mappings": {
+      "name": "Zuordnungen neu laden",
+      "description": "Liest ersetzungen.yaml und die Zuordnungsdateien neu ein."
+    },
+    "refresh": {
+      "name": "Jetzt prüfen",
+      "description": "Prüft alle Suchen sofort."
+    },
+    "export_values": {
+      "name": "Werte exportieren",
+      "description": "Schreibt alle vorkommenden Werte und Vorlieben nach config/p6_companion/werte_export.json."
+    },
+    "add_model": {
+      "name": "Model von Hand anlegen",
+      "description": "Legt ein Model von Hand an (oder markiert das vorhandene mit dieser Profil-Adresse).",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": ""
+        },
+        "url": {
+          "name": "Profil-Adresse",
+          "description": "6profis, kinky oder kaufmich: Das Profil wird einmal geladen; andere Seiten bleiben als Link."
+        },
+        "haus": {
+          "name": "Haus",
+          "description": ""
+        },
+        "status": {
+          "name": "Status",
+          "description": "interessant oder besucht"
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Tag des Besuchs (besucht)"
+        },
+        "kommentar": {
+          "name": "Kommentar",
+          "description": ""
+        },
+        "bilder": {
+          "name": "Bilderordner",
+          "description": "Ordner unter <config>/p6_companion, dessen Bilder die eigenen Fotos des Models werden"
+        }
+      }
+    }
+  }
+}

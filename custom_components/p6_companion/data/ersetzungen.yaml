@@ -1,0 +1,19 @@
+# P6 Companion – Ersetzungen für die Anzeige
+#
+# Gilt für Karten, Detailfenster, Telegram und Auswahllisten der Filter.
+# Gespeichert und gefiltert wird immer mit den Originalnamen (6profis.de-Schema),
+# Änderungen hier brechen also keine Filter. Ersetzt wird immer der ganze Name, nicht Teile davon.
+#
+# Eigene Fassung: <config>/p6_companion/ersetzungen.yaml. Sie wird abschnittsweise über diese Datei
+# gelegt (Einträge mit gleichem Namen gewinnen, Listen ersetzen die Liste hier) und nie überschrieben.
+# Nach dem Ändern: Dienst "p6_companion.reload_mappings" ausführen (kein Neustart nötig).
+
+version: 6
+
+felder: {}               # Bezeichnungen der Sedcard-Felder, z. B.  Kategorie: Beruf
+werte: {}                # Werte der Sedcard-Felder, z. B.  nicht rasiert: natur
+kategorien: {}           # Vorlieben-Kategorien
+eintraege: {}            # einzelne Vorlieben
+streichen: []            # Einträge, die nirgends angezeigt werden. "*" am Ende = alles, was so beginnt
+kategorien_ausblenden: []  # ganze Kategorien nicht anzeigen
+kategorien_nur_wenn: {}  # Kategorie nur anzeigen, wenn dieser Eintrag enthalten ist, z. B.  AV: AV bei mir

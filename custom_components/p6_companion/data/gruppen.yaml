@@ -1,0 +1,162 @@
+# P6 Companion – Oberbegriffe
+#
+# felder:        Oberbegriffe der Sedcard-Felder. Der Filter bietet die Oberbegriffe an; angezeigt wird
+#                "Oberbegriff (feiner Wert)", wenn der feine Wert abweicht. "*" = jeder andere Wert.
+# ohne_klammer:  feine Werte, die nie in Klammern erscheinen (gleiche Bedeutung wie der Oberbegriff)
+# regionen:      nur für den Filter Herkunftsland; eine Region darf Regionen enthalten
+# korrekturen:   Werte je Seite (oder "alle") ersetzen, bevor die Oberbegriffe greifen
+# herkunft_aus_hauttyp:      Herkunftsland aus dem Hauttyp (kinky: Abstammung), wenn keins angegeben ist
+# temperament_aus_kategorie: zusätzliches Temperament aus der Kategorie (kaufmich)
+# vorlieben:
+#   umbenennen:            Kategorie: {Eintrag: neuer Eintrag}
+#   original_in_klammern:  alte Einträge, die hinter dem neuen in Klammern stehen
+#   oberbegriffe:          Kategorie: {Eintrag: [findet auch ...]}; "*" = jeder Eintrag der Kategorie
+#   aus_empfang:           Oberbegriff des Empfangs -> [Kategorie, Eintrag]
+#   nur_seiten:            "Kategorie|Eintrag" -> Seiten, für die sein "findet auch" gilt
+#   blank:                 "Kategorie|Eintrag" -> blanke Variante; angeboten zählt sie im Ranking doppelt
+#   blank_tabu_zaehlt:     Einträge, bei denen das Tabu der blanken Variante als Tabu des Eintrags zählt
+# stufen:        Reihenfolge der Oberbegriffe für "ab … bis"-Filter
+# ausschliessen: Models, die gar nicht erfasst werden (gemerkte und besuchte bleiben)
+#   nur_empfang:   Empfang besteht nur aus diesen Oberbegriffen
+#   nur_angebote:  die einzigen (sichtbaren) Angebote
+#
+# Alle Werte so, wie sie gespeichert sind (6profis-Begriffe, klein geschrieben außer Ländern).
+# Nach dem Ändern: Knopf "Zuordnungen neu laden" oder Dienst p6_companion.reload_mappings.
+
+# Stand der Datei. Eine eigene Fassung in <config>/p6_companion/ ersetzt diese Datei ganz und wird nie
+# überschrieben; ist sie älter als diese, steht ein Hinweis im Log.
+version: 1
+
+felder:
+  haarfarbe:
+    Schwarz: [schwarz]
+    Blond: [blond, hellblond, dunkelblond]
+    Braun: [braun, brünett, hellbraun]
+    Rot: [rot]
+    Sonstige: [sonstige, andere, grau, grau/weiss]
+  hauttyp:
+    Europäisch: [europäisch, mitteleuropäisch, westeuropäisch, niederländisch, nordamerikanisch]
+    Osteuropäisch: [osteuropäisch, polnisch]
+    Südländisch: [südländisch, südeuropäisch, türkisch, orientalisch, marokkanisch]
+    Latina: [latina, südamerikanisch, brasilianisch, lateinamerikanisch]
+    Asiatisch: [asiatisch, chinesisch]
+    Afrikanisch: [afrikanisch, dunkelhäutig]
+    Sonstige: [mischtyp, anderer typ]
+  haarlaenge:
+    Lang: [lang, sehr lang]
+    Mittel: [mittel, schulterlang]
+    Kurz: [kurz, keine]
+  piercings:
+    Nein: [nein]
+    Ja: [ja, "*"]
+  orientierung:
+    Hetero: [hetero, heterosexuell]
+    Bisexuell: [bisexuell]
+    Homosexuell: [homosexuell, lesbisch, gay]
+  empfang:
+    Bei ihr: [privatwohnung, escorts einzelwohnung, bei der escort]
+    Modelwohnung: [escorts wg]
+    Hausbesuch: [hausbesuch, bei kund*in]
+    Hotel: [im hotel, hotel arrangiert von escort, hotel gezahlt von kund*in]
+    Auto: [im auto]
+    Draußen: [im freien]
+    Büro: [im büro]
+    Club: [im club]
+    Online: [online]
+    Nach Absprache: [nach absprache]
+
+# Oberbegriffe, die nie angezeigt werden (Filter und "ausschliessen" sehen sie weiter)
+anzeige_weglassen:
+  empfang: [Online]
+
+ohne_klammer: [andere, privatwohnung, hausbesuch, bei kund*in, escorts wg, im hotel, im auto, im freien, im büro, im club, online,
+  nach absprache]
+
+regionen:
+  Europa: [Westeuropa, Südeuropa, Osteuropa, Europa, Europäische Union]
+  Westeuropa: [Deutschland, Österreich, Belgien, Niederlande, Schweiz, Frankreich, Luxemburg]
+  Südeuropa: [Italien, Spanien, Portugal, Griechenland, Kroatien]
+  Osteuropa: [Polen, Tschechien, Tschechische Republik, Slowakei, Ungarn, Rumänien, Bulgarien, Moldau, Ukraine,
+    Russland, Lettland, Litauen, Serbien]
+  Lateinamerika: [Brasilien, Argentinien, Kolumbien, Kuba, Dominikanische Republik, Mexiko, Latina]
+  Afrika: [Angola, Marokko]
+  Asien: [China, Philippinen]
+  Nordamerika: [USA]
+  Türkei: [Türkei]
+
+stufen:
+  haarlaenge: [Kurz, Mittel, Lang]
+
+ausschliessen:
+  nur_empfang: [Online, Büro]
+  nur_angebote: [Homo-Spiele, kein GV / OV]
+
+korrekturen:
+  kaufmich:
+    intimrasur: {natürlich: nicht rasiert}
+  alle:
+    herkunft: {Moldawien: Moldau, Letland: Lettland, Russische Föderation: Russland,
+      Deutsch Frankreich: Deutschland Frankreich}
+  kinky:
+    haarfarbe: {blond: hellblond}
+
+herkunft_aus_hauttyp:
+  niederländisch: Niederlande
+  polnisch: Polen
+  brasilianisch: Brasilien
+  türkisch: Türkei
+  marokkanisch: Marokko
+  chinesisch: China
+  nordamerikanisch: USA
+
+# Berufe (Kategorie), die nie angezeigt oder gefiltert werden – nach temperament_aus_kategorie
+kategorie_weglassen: [Dominant, Devot, Domina/Dominus, Webcam-Modell]
+
+temperament_aus_kategorie:
+  Devot: devot
+  Dominant: dominant
+  Domina/Dominus: dominant
+
+vorlieben:
+  umbenennen:
+    SM: {Ringen: Erotisches Ringen, Travestie: TV-Training}
+    Sonstiges: {Pornostar: Foto / Film}
+    Cumshot: {Sp****spiele: Aufnahme}
+  original_in_klammern: [Pornostar, Sp****spiele]
+  oberbegriffe:
+    Französisch:
+      Französisch: [Französisch ohne]
+      Französisch ohne: [Französisch]   # "Französisch" meint meist ohne – außer es ist ein Tabu (kaufmich)
+    Zärtlichkeiten:
+      Lecken: [Lecken mit Lecktuch, Lecken ohne Lecktuch]
+    Cumshot:
+      Aufnahme: [Schlucken]
+    AV:
+      AV bei mir: [AV ohne Gummi]
+    Sonstiges:
+      GV: [GV ohne Gummi]
+    Massage:
+      Erotische Massage: [Body to Body, Nuru Massage, Tantra Massage, Lingam-Massage, Yoni-Massage, Bizarr Massage]
+    SM:
+      SM: ["*"]
+      Erziehung: [Sklavenbeh., Hurenausbildung, Freilanderziehung, Babyerziehung, TV-Training]
+      Bondage: [Strenge Fixierung, Mumifizierung, Inhaftierung, Knebel]
+      Spanking: [Peitsche]
+  nur_seiten:
+    Französisch|Französisch ohne: [6profis, kaufmich]   # kinky trennt mit und ohne Kondom
+  blank:
+    Französisch|Französisch: Französisch ohne
+    AV|AV bei mir: AV ohne Gummi
+    Sonstiges|GV: GV ohne Gummi
+    Zärtlichkeiten|Lecken: Lecken ohne Lecktuch
+  blank_tabu_zaehlt: [Französisch|Französisch]
+  aus_empfang:
+    Hausbesuch: [Escort, Hausbesuche]
+    Hotel: [Escort, Hotelbesuche]
+    Auto: [Escort, Autodate]
+    Draußen: [Escort, Outdoor]
+    Büro: [Escort, Büroservice]
+    Online: [Escort, Livecam-Chat]
+    Bei ihr: [Escort, InCall / besuchbar]
+    Modelwohnung: [Escort, InCall / besuchbar]
+    Club: [Escort, Club]

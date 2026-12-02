@@ -1,0 +1,38 @@
+# P6 Companion – Listen im Telegram-Menü (Befehl: texte.yaml, telegram.befehl, Standard /p6)
+#
+# Eigene Fassung: <config>/p6_companion/menue.yaml (ersetzt diese Datei ganz und wird nie überschrieben).
+#
+# Jede Liste zeigt gelistete, noch nicht besuchte Models, die alle Bedingungen erfüllen,
+# sortiert nach Deinen Wünschen (Filter auf dem Dashboard), dann nach der Sortierung dort.
+#
+# bedingungen: Filterwerte wie auf dem Dashboard, z. B.
+#   alter_min / alter_max, groesse_min / groesse_max, entfernung_max   (Zahlen)
+#   figur_min / figur_max      Skinny, Schlank, Normal, Athletisch, Mollig, Dick
+#   haarlaenge_min / _max      Kurz, Mittel, Lang
+#   haarfarbe, hauttyp, intimrasur, herkunft, tattoos, piercings, sprache, temperament, kategorie
+#                              Werte wie in der Filterauswahl (Oberbegriffe, technische Namen)
+#   vorlieben: ["Kategorie|Eintrag", ...]   alle müssen angeboten werden (technische Namen)
+# moeglichst: ["Kategorie|Eintrag", ...]   mindestens einer; je mehr, desto weiter oben
+#
+# Nach dem Ändern: Knopf "Zuordnungen neu laden" oder Dienst p6_companion.reload_mappings.
+
+version: 2
+
+anzahl: 5   # Models je Liste
+
+eintraege:
+  - name: Unter 30
+    bedingungen: {alter_max: 29}
+  - name: Kurvig
+    bedingungen: {figur_min: Mollig, alter_max: 49}
+  - name: Ganz in der Nähe
+    bedingungen: {entfernung_max: 10}
+
+# Frage nach einem Hausbesuch (Telegram); ohne "person" aus.
+# haus:
+#   person: person.ich              # wessen Verlassen einer Zone zählt
+#   label: haus                     # Zonen mit diesem Label sind Häuser
+#   mindestens_minuten: 30          # kürzere Aufenthalte zählen nicht
+#   tabelle: /share/Besuche.ods     # Tagebuch-Tabelle (Blatt: texte.yaml, tagebuch.blatt); leer: keine Zeile
+#   todo_liste: todo.vorgemerkt     # optional: Einträge "Name im Haus" der Besuchten abhaken
+#   todo_besucht: ""                # optional: ... und hier eintragen

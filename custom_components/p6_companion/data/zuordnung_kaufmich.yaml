@@ -1,0 +1,301 @@
+# P6 Companion – Zuordnung kaufmich.com -> 6profis-Schema
+#
+# merkmale:  Profil-Merkmale (groupedProfileTraits) -> Sedcard-Feld oder Vorlieben-Kategorie
+# services:  Service-Schlüssel -> [Kategorie, Eintrag] im 6profis-Schema; leer (~) = ignorieren
+# gruppen:   Kategorie für Services, die unter "services" nicht stehen (Eintrag = kaufmich-Bezeichnung)
+# Tabus bekommen denselben Eintrag wie das Angebot mit demselben Schlüssel (oder escort_service_<Schlüssel>).
+# taetigkeiten: Nummer der Tätigkeit (tags) -> Kategorie (Filter "Kategorie") oder [Vorlieben-Kategorie, Eintrag]
+# bezeichnungen: deutsche Texte von kaufmich.com (aus deren Sprachdatei), nur zum Nachschlagen
+#
+# Nach dem Ändern: Knopf "Zuordnungen neu laden" oder Dienst p6_companion.reload_mappings.
+
+# Stand der Datei. Eine eigene Fassung in <config>/p6_companion/ ersetzt diese Datei ganz und wird nie
+# überschrieben; ist sie älter als diese, steht ein Hinweis im Log.
+version: 3
+
+merkmale:
+  figureType:
+    feld: figur
+    # die Angabe der Seite; die Stufe ergibt sich daraus (figur.py), abweichende Worte stehen in Klammern
+    werte: {figure_type_slim: dünn, figure_type_average: schlank, figure_type_normal: normal,
+      figure_type_athletic: athletisch, figure_type_curvy: curvy, figure_type_ample: mollig, figure_type_large: dick}
+  hairColor: {feld: haarfarbe}
+  hairLength:
+    feld: haarlaenge
+    werte: {hair_length_long: lang, hair_length_average: mittel, hair_length_short: kurz, hair_length_very_long: sehr lang,
+      hair_length_none: keine}
+  cupSize: {feld: koerbchen}
+  intimateHair:
+    feld: intimrasur
+    werte: {intimate_hair_shaved: komplett rasiert, intimate_hair_partly_shaved: teilrasiert, intimate_hair_haired: nicht rasiert}
+  raceType: {feld: hauttyp}
+  breastType: {feld: brueste}          # Naturbrüste, Silikonbrüste
+  bodyHair: {feld: koerperhaar}        # Unbehaart, Wenig behaart, Stark behaart
+  genderIdentity: {feld: identitaet}   # Cis, Non-binär, Queer
+  tattoo:
+    feld: tattoos
+    werte: {tattoo_have: ja, tattoo_none: nein}
+  piercing:
+    feld: piercings
+    werte: {have_piercing: ja, piercing_none: nein}
+  sexuality:
+    feld: orientierung
+    werte: {sexuality_straight: hetero, sexuality_bisexual: bisexuell, sexuality_homosexual: homosexuell}
+  customerType:
+    kategorie: Zielgruppe
+    werte: {customer_type_men: Herren, customer_type_women: Damen, customer_type_couples: Paare, customer_type_transsexual: Transsexuelle}
+  meetingOption: {feld: empfang}
+taetigkeiten:
+  7: Hure                 # escort
+  8: Hobbyhure            # hobby_whore
+  9: Dominant             # dom
+  11: Devot               # slave
+  12: Domina/Dominus      # domina
+  3: Webcam-Modell        # webcam_model
+  4: Foto-Modell          # photo_model
+  5: Pornodarsteller*in   # porn_performer
+  6: Sugar-Babe           # sugarbabe
+  # sexual_assistant ("Treffen mit Menschen mit Behinderung") -> [Zielgruppe, Behinderte]; Nummer noch unbekannt
+services:
+  come_in_mouth: [Cumshot, Aufnahme]
+  deepthroat: [Französisch, DT]
+  escort_service_69: [Stellungen, '69']
+  escort_service_anal: [AV, AV bei mir]
+  escort_service_anal_active: [AV, AV bei Dir]
+  escort_service_anal_expansion: [SM, Umschnalldildo]
+  escort_service_anal_fingering_active: [AV, A-Massage]
+  escort_service_anal_fingering_passive: [AV, A-Massage]
+  escort_service_anal_passive: [AV, AV bei mir]
+  escort_service_bizarre: [SM, Rollenspiele]
+  escort_service_bizarre_role_play: [SM, Rollenspiele]
+  escort_service_body_cumshot: [Cumshot, KB]
+  escort_service_bondage: [SM, Bondage]
+  escort_service_business_lunch: [Escort, Begleitungen]
+  escort_service_canes_whips: [SM, Peitsche]
+  escort_service_caviar: [Sekt und Kaviar, KV bei Dir]
+  escort_service_clothing_costumes: [Kleidung, Kostümierung]
+  escort_service_clothing_leather: [Kleidung, Lack & Leder]
+  escort_service_clothing_lingerie: [Kleidung, Dessous]
+  escort_service_clothing_nylon: [Kleidung, Nylon & Strapse]
+  escort_service_clothing_patent_leather: [Kleidung, Lack & Leder]
+  escort_service_clothing_rubber: [Kleidung, Latex]
+  escort_service_clothing_suspenders: [Kleidung, Nylon & Strapse]
+  escort_service_cuddle: [Zärtlichkeiten, Schmusen]
+  escort_service_cunnilingus: [Zärtlichkeiten, Lecken]
+  escort_service_deepthroat: [Französisch, DT]
+  escort_service_dildo_vibrator_games: [Sonstiges, Toys]
+  escort_service_dinner: [Escort, Dinnerdate]
+  escort_service_dirty_talk: [Sonstiges, Dirty Talk]
+  escort_service_erotic_services: null
+  escort_service_evening_company: [Escort, Begleitungen]
+  escort_service_facesitting: [Stellungen, Facesitting]
+  escort_service_facesitting_active: [Stellungen, Facesitting]
+  escort_service_facesitting_passive: [Stellungen, Facesitting]
+  escort_service_facial_cumshot: [Cumshot, GB]
+  escort_service_fetish_caviar_active: [Sekt und Kaviar, KV bei Dir]
+  escort_service_fetish_caviar_passive: [Sekt und Kaviar, KV bei mir]
+  escort_service_fingering: [Sonstiges, Fingerspiele]
+  escort_service_fingering_ active: [Sonstiges, Fingerspiele]
+  escort_service_fingering_passive: [Sonstiges, Fingerspiele]
+  escort_service_fisting: [Sonstiges, FF]
+  escort_service_fisting_active: [Sonstiges, FF bei Dir]
+  escort_service_fisting_passive: [Sonstiges, FF]
+  escort_service_foot_erotic: [Sonstiges, Schuh- und Fußer.]
+  escort_service_gang_bang_party: [Sonstiges, Gangbang]
+  escort_service_girlfriend_sex: [Zärtlichkeiten, GFE]
+  escort_service_golden_shower_active: [Sekt und Kaviar, NS bei Dir]
+  escort_service_golden_shower_passive: [Sekt und Kaviar, NS bei mir]
+  escort_service_handjob: [Massage, Handmassage]
+  escort_service_hard_porn_photo_shooting: [Sonstiges, Foto / Film]
+  escort_service_hard_porn_shooting: [Sonstiges, Foto / Film]
+  escort_service_hard_porn_video_shooting: [Sonstiges, Foto / Film]
+  escort_service_intimate_shaving: [Sonstiges, Intimrasur]
+  escort_service_lesbian_games: [Sonstiges, Bi-Spiele]
+  escort_service_lingerie_sales: null
+  escort_service_massage: [Massage, Erotische Massage]
+  escort_service_masturbation: [Sonstiges, Masturbation]
+  escort_service_oil_massage: [Massage, Öl-Massage]
+  escort_service_oral: [Französisch, Französisch]
+  escort_service_overnight_escorts: [Escort, Übernachtung]
+  escort_service_party_company: [Escort, Begleitungen]
+  escort_service_pegging_passive: [SM, Umschnalldildo]
+  escort_service_phone_sex: [Online, Telefonsex]
+  escort_service_photo_sales: null
+  escort_service_photo_video_sales: null
+  escort_service_provide_couple_service: null
+  escort_service_real_dates: null
+  escort_service_rimming_active: [AV, ZA bei Dir]
+  escort_service_rimming_passive: [AV, ZA bei mir]
+  escort_service_russian_sex: [Stellungen, Schenkelsex]
+  escort_service_sandwich: [Stellungen, Sandwich]
+  escort_service_sexual_assistance: [Zielgruppe, Behinderte]
+  escort_service_shower_bathtub_games: [Sonstiges, Badespaß]
+  escort_service_slave_education: [SM, Erziehung]
+  escort_service_soft_porn_photo_shooting: [Sonstiges, Foto / Film]
+  escort_service_soft_porn_shooting: [Sonstiges, Foto / Film]
+  escort_service_soft_porn_video_shooting: [Sonstiges, Foto / Film]
+  escort_service_spanish_sex: [Stellungen, Spanisch]
+  escort_service_spanking: [SM, Spanking]
+  escort_service_spanking_active: [SM, Spanking]
+  escort_service_spanking_passive: [SM, Spanking]
+  escort_service_squirting: [Sonstiges, Squirting]
+  escort_service_striptease: [Sonstiges, Striptease]
+  escort_service_tantra: [Massage, Tantra Massage]
+  escort_service_thai_massage: [Massage, Thai Massage]
+  escort_service_threesome_mff: [Stellungen, Dreier]
+  escort_service_threesome_mmf: [Stellungen, Dreier]
+  escort_service_tongue_kiss: [Zärtlichkeiten, Zungenküssen]
+  escort_service_travel_company: [Escort, Begleitungen]
+  escort_service_vaginal: [Sonstiges, GV]
+  escort_service_video_sales: null
+  escort_service_wax_treatment: [SM, Wachs]
+  escort_service_webcam_sex: [Escort, Livecam-Chat]
+  oral_without_protection: [Französisch, Französisch ohne]
+  # Schlüssel, die als Tabu (und als Angebot) vorkommen
+  golden_shower: [Sekt und Kaviar, NS bei mir]
+  unprotected_practices: [Sonstiges, GV ohne Gummi]
+  rimming: [AV, ZA bei Dir]
+  kissing: [Zärtlichkeiten, Küssen]
+  fingering: [Sonstiges, Fingerspiele]
+gruppen: {escort_service_soft: Sonstiges, escort_service_hard: Sonstiges, escort_service_clothing: Kleidung, escort_service_fetish: SM,
+  escort_service: null, escort_primary_service: null}
+bezeichnungen: {anal: Analverkehr passiv, available_now: Jetzt verfügbar, available_user: Verfügbar, body_hair_heavily_haired: Stark
+    behaart, body_hair_none: Unbehaart, body_hair_slightly_haired: Wenig behaart, breast_type_nature: Naturbrüste, breast_type_silicone: Silikonbrüste,
+  caviar: Kaviar, chat_now: Jetzt chatten, client_primary_search_offline_dates: Offline-Dates (in Person), client_primary_search_online_service: Online-Service
+    (Cam / Chat), client_primary_search_purchases: 'Verkaufs-Service (Fotos, Videos, Lingerie etc)', client_primary_service_offline_dates: Offline-Dates
+    (in Person), client_primary_service_online_service: Online-Service (Cam / Chat), client_primary_service_purchases: 'Verkaufs-Service
+    (Fotos, Videos, Lingerie etc)', come_in_mouth: Im Mund abspritzen, company_bdsm_bondage_games: Fesselspiele, company_bdsm_canes_whips_treatment: Rohrstockbehandlung,
+  company_bdsm_catheder: Katheter, company_bdsm_caviar: KV, company_bdsm_clinical_games: Klinikspiele, company_bdsm_english_education: Englische
+    Erziehung, company_bdsm_feminisation: Feminisierung, company_bdsm_fetish_games: Fetischspiele, company_bdsm_flagellation: Flagellation,
+  company_bdsm_golden_shower: Natursekt, company_bdsm_imprisonment: Inhaftierung, company_bdsm_mumification: Mumifizierung,
+  company_bdsm_role_play: Rollenspiele, company_bdsm_rubber_games: Gummispiele, company_bdsm_transformation: Transformation,
+  company_bdsm_wrestling: Ringkampf, company_facilities_catering_accommodation: Übernachtungsmöglichkeiten, company_facilities_catering_alcoholic_drinks: Alkoholische
+    Getränke, company_facilities_catering_bar: Bar, company_facilities_catering_buffet: Büffet, company_facilities_catering_contact_zone: Kontakthof,
+  company_facilities_catering_events: Veranstaltungen, company_facilities_catering_fireplace: Kamin, company_facilities_catering_gym: Fitnessraum,
+  company_facilities_catering_indoor_pool: Innenpool, company_facilities_catering_large_lounge_area: Liegewiese, company_facilities_catering_lingerie_shop: Dessous-Verkauf,
+  company_facilities_catering_lounge: Lounge, company_facilities_catering_non_alcoholic_drinks: Alkoholfreie Getränke, company_facilities_catering_nudist_area: FKK-Bereich,
+  company_facilities_catering_outdoor_area: Aussenbereich, company_facilities_catering_outdoor_pool: Aussenpool, company_facilities_catering_playground: Spielwiese,
+  company_facilities_catering_rental: Vermietung, company_facilities_catering_roman_baths: Römisches Bad, company_facilities_catering_sauna: Sauna,
+  company_facilities_catering_shower: Duschen, company_facilities_catering_snacks: Snacks, company_facilities_catering_solarium: Solarium,
+  company_facilities_catering_steam_bath: Dampfbad, company_facilities_catering_terrace: Terrasse, company_facilities_catering_warm_food: Catering,
+  company_facilities_catering_waterbed: Wasserbett, company_facilities_catering_whirpool: Whirlpool, company_facilities_catering_winter_garden: Wintergarten,
+  company_location_details_car_parking: Parkplätze, company_location_details_motorway_close: Nähe Autobahn, company_location_details_public_transport_available: ÖPNV
+    Anbindung, company_location_details_trade_fair_close: Nähe Messegelände, company_location_details_truck_parking: LKW-Parkplatz,
+  company_location_details_wheelchair_suitable: Rollstuhl geeignet, company_room_bar: Bar, company_room_black_room: Schwarzes
+    Studio, company_room_blackbox: Black-Box, company_room_cinema: Kino, company_room_cinema_petting_area: Video-Kuschelecke,
+  company_room_classroom: Schulzimmer, company_room_clinical_area: Klinikbereich, company_room_clinical_room: Weißes Studio
+    / OP-Saal, company_room_couples_room: Raum nur für Paare, company_room_dancefloor: Tanzfläche, company_room_dungeon: Kerker,
+  company_room_feminisation_room: Feminisierungs-Suite, company_room_interrogation_room: Verhörraum, company_room_lockable_room: Abschließbares
+    Zimmer, company_room_lounge: Loungebereich, company_room_massage_room: Massageraum, company_room_mirror_room: Spiegelzimmer,
+  company_room_penitentiary: Zuchthaus, company_room_porn_cinema: (Porno-)Kino, company_room_prison: Gefängnistrakt, company_room_rubber_studio: Gummistudio,
+  company_room_sm_bondage_room: SM-/Bondage-Verließ, company_room_theme_room: Themenzimmer, company_room_wet_room: Nasszelle,
+  company_room_wigwam: Wigwam, company_service_bizarre_escort: Bizarre Models, company_service_bizarre_massage: Bizarre Massage,
+  company_service_couples_massage: Paarmassage, company_service_dinner_escort: Abendbegleitung, company_service_dominas: Doms/Dominas,
+  company_service_erotic_massage: Erotische Massage, company_service_female_escort: Weibliche Escorts, company_service_full_body_massage: Ganzkörpermassage,
+  company_service_full_contact_dance: Tanz mit Körperkontakt, company_service_hand_relaxation: Handentspannung, company_service_high_class_female_escort: Weibliche
+    High Class Escorts, company_service_high_class_male_escort: Männliche High Class Escorts, company_service_high_class_trans_escort: Transgender
+    High Class Escorts, company_service_hotel_visits: Hotelbesuche, company_service_house_visits: Hausbesuche, company_service_houseparty: Hausparties,
+  company_service_lap_dance: Lap Dance, company_service_male_callboy: Callboys, company_service_male_escort: Männliche Escorts,
+  company_service_male_high_class_female_escort: Weibliche High Class Escorts, company_service_male_high_class_male_escort: Männliche
+    High Class Escorts, company_service_models: Weibliche Escorts, company_service_naked: Nackt, company_service_no_contact_dance: Tanz
+    ohne Körperkontakt, company_service_oil_massage: Ölmassage, company_service_pole_dance: Pole Dance, company_service_private_dance: Private
+    Dance, company_service_private_escort: Private Begleitung, company_service_slave: Sklaven/Sklavias, company_service_stage_show: Bühnenshow,
+  company_service_striptease: Striptease, company_service_table_dance: Table Dance, company_service_tantra_massage: Tantramassage,
+  company_service_topless: Oben ohne, company_service_trans_escort: Transgender Escorts, company_toys_equipment_andrew_cross: Andreaskreuz,
+  company_toys_equipment_bench: Bock, company_toys_equipment_body_cage: Käfig in Körperform, company_toys_equipment_bondage_bag: Fesselsack,
+  company_toys_equipment_bondage_bed: Fesselliege, company_toys_equipment_bondage_chair: Fesselstuhl, company_toys_equipment_bondage_frame: Fesselgerüst,
+  company_toys_equipment_cage: Käfig, company_toys_equipment_condom: Kondome, company_toys_equipment_dental_dams: Lecktücher,
+  company_toys_equipment_dildos: Dildos, company_toys_equipment_fuck_machine: Sexmaschine, company_toys_equipment_glory_hole: Französische
+    Wand, company_toys_equipment_gyn_chair: Gynäkologie -Stuhl, company_toys_equipment_leather_bondage_board: Lederfesselbrett,
+  company_toys_equipment_leather_clothing: Lederkleidung, company_toys_equipment_leather_whips: Lederpeitschen, company_toys_equipment_love_swing: Liebesschaukel,
+  company_toys_equipment_milking_machine: Melkmaschine, company_toys_equipment_pillory: Pranger, company_toys_equipment_pulley: Flaschenzüge,
+  company_toys_equipment_rack: Streckbank, company_toys_equipment_rotary_table: Drehtisch, company_toys_equipment_sex_doll: Sexpuppen,
+  company_toys_equipment_slave_harness: Sklavengeschirr, company_toys_equipment_spreader_bars: Spreizstangen, company_toys_equipment_strait_jacket: Zwangsjacken,
+  company_toys_equipment_toilet_chair: Toilettenstuhl, company_toys_equipment_torture_chair: Folterstuhl, company_toys_equipment_towels: Handtücher,
+  company_toys_equipment_vacuum_bed: Vakuumbett, couple: Paar, cup_size_huge: D, cup_size_large: C, cup_size_medium: B, cup_size_small: A,
+  cup_size_xl: E, cup_size_xxl: F+, cup_size_xxxl: G, cup_size_xxxxl: H, cup_size_xxxxxl: I, cup_size_xxxxxxl: J, cup_size_xxxxxxxl: K+,
+  customer_type_couples: Paare, customer_type_men: Männer, customer_type_transsexual: Transsexuelle, customer_type_women: Frauen,
+  date_now: Jetzt daten, de: Deutsch, deepthroat: Deepthroat, dom: Dominant, domina: Domina/Dominus, en: Englisch, environment_theme_evening: Themenabende,
+  es: Spanisch, escort: Escort, escort_gender_couples: Paare, escort_gender_men: Männer, escort_gender_trans: Trans*, escort_gender_women: Frauen,
+  escort_primary_service_offline_dates: Offline-Dates (in Person), escort_primary_service_online_service: Online-Service (Cam
+    / Chat), escort_primary_service_sales: 'Verkauf (Fotos, Videos, Lingerie etc.)', escort_service_69: '69', escort_service_age_play: Ageplay,
+  escort_service_anal: Analverkehr, escort_service_anal_active: Analverkehr aktiv, escort_service_anal_expansion: Pegging
+    aktiv, escort_service_anal_fingering_active: Anal-Fingern aktiv, escort_service_anal_fingering_passive: Anal-Fingern passiv,
+  escort_service_anal_passive: Analverkehr passiv, escort_service_baby_treatment: Babyerziehung, escort_service_bizarre: Bizarre
+    Rollenspiele, escort_service_bizarre_role_play: Bizarre Rollenspiele, escort_service_body_cumshot: Körperbesamung, escort_service_bondage: Bondage,
+  escort_service_breath_control: Atemreduktion, escort_service_business_lunch: Geschäftsbegleitung, escort_service_canes_whips: Rohrstock
+    & Peitsche, escort_service_catheder: Katheter, escort_service_caviar: Kaviar, escort_service_cbt: CBT, escort_service_clamps_weights: Klammern
+    & Gewichte, escort_service_clothing_corsage: Korsage, escort_service_clothing_costumes: Kostüme, escort_service_clothing_high_heels: Highheels,
+  escort_service_clothing_leather: Leder, escort_service_clothing_lingerie: Reizwäsche, escort_service_clothing_nylon: Nylon,
+  escort_service_clothing_patent_leather: Lack, escort_service_clothing_rubber: Latex, escort_service_clothing_suspenders: Strapse,
+  escort_service_clyster_therapy: Klistiertherapie, escort_service_cuddle: Kuscheln, escort_service_cunnilingus: Lecken, escort_service_deepthroat: Deepthroat,
+  escort_service_dildo_vibrator_games: Dildo-/Vibratorspiele, escort_service_dinner: Abendessen, escort_service_dirty_talk: Dirty
+    Talk, escort_service_electro_therapy: Reizstrombehandlung, escort_service_erotic_services: Sex & Erotik, escort_service_erotic_wrestling: Erotisches
+    Ringen, escort_service_evening_company: Abendbegleitung, escort_service_facesitting: Facesitting, escort_service_facesitting_active: Facesitting
+    aktiv, escort_service_facesitting_passive: Facesitting passiv, escort_service_facial_cumshot: Gesichtsbesamung, escort_service_fetish_caviar_active: Kaviar
+    aktiv, escort_service_fetish_caviar_passive: Kaviar passiv, escort_service_fingering: Fingern, escort_service_fingering_ active: Fingern
+    aktiv, escort_service_fingering_passive: Fingern passiv, escort_service_fisting: Fisting, escort_service_fisting_active: Fisting
+    aktiv, escort_service_fisting_passive: Fisting passiv, escort_service_foot_erotic: Fuß-Erotik, escort_service_footjob: Footjob,
+  escort_service_gang_bang_party: Gangbang Party, escort_service_gay_games: Homo-Spiele, escort_service_girlfriend_sex: Girlfriendsex,
+  escort_service_golden_shower_active: Natursekt aktiv, escort_service_golden_shower_passive: Natursekt passiv, escort_service_handjob: Handjob,
+  escort_service_hard_porn_photo_shooting: Hardcore Foto-Aufnahmen, escort_service_hard_porn_shooting: Hardcore Foto-/Videoaufnahmen,
+  escort_service_hard_porn_video_shooting: Hardcore Video-Aufnahmen, escort_service_hot_cold_games: Heiss-kalt-Spiele, escort_service_imprisonment_interrogation: Inhaftierung,
+  escort_service_intimate_shaving: Intimrasur, escort_service_lesbian_games: Lesben-Spiele, escort_service_lingerie_sales: Unterwäsche-Verkauf,
+  escort_service_male_surplus: Männerüberschuss, escort_service_massage: Erotische Massage, escort_service_masturbation: Masturbation,
+  escort_service_mumification: Mumifizierung, escort_service_needling: Nadelungen, escort_service_nipple_torture: Brustwarzenfolter,
+  escort_service_oil_massage: Ölmassage, escort_service_oral: Oralverkehr, escort_service_outdoor_treatment: Freilanderziehung,
+  escort_service_overnight_escorts: Overnight, escort_service_pain_therapy: Schmerztherapie, escort_service_party_company: Partybegleitung,
+  escort_service_pegging_passive: Pegging passiv, escort_service_petplay: Petplay, escort_service_phone_sex: Telefon-Sex,
+  escort_service_photo_sales: Foto-Verkauf, escort_service_photo_video_sales: Foto-/Video-Verkauf, escort_service_provide_couple_service: Bietet
+    Paar-Dienste an, escort_service_real_dates: Echte Treffen, escort_service_rimming_active: Rimming aktiv, escort_service_rimming_passive: Rimming
+    passiv, escort_service_russian_sex: Schenkelsex, escort_service_sandwich: Sandwich, escort_service_sensible_strong_massage: Zärtlich-strenge
+    Massage, escort_service_sensory_deprivation: Sinnesentzug, escort_service_sexual_assistance: Treffen mit Menschen mit
+    Behinderung, escort_service_shower_bathtub_games: Dusch-/Badespiele, escort_service_slave_education: Sklavenerziehung,
+  escort_service_soft_porn_photo_shooting: Foto-Aufnahmen, escort_service_soft_porn_shooting: Foto-/Video-Aufnahmen, escort_service_soft_porn_video_shooting: Video-Aufnahmen,
+  escort_service_spanish_sex: Busensex, escort_service_spanking: Spanking, escort_service_spanking_active: Spanking aktiv,
+  escort_service_spanking_passive: Spanking passiv, escort_service_spitting: Spucken, escort_service_squirting: Squirting,
+  escort_service_strict_fixation: Strenge Fixierung, escort_service_striptease: Striptease, escort_service_sweat_treatment: Schwitzkuren,
+  escort_service_swingerclub_visit: Swingerclub-Besuch, escort_service_tantra: Tantra-Sex, escort_service_thai_massage: Thai-Massage,
+  escort_service_threesome_mff: Dreier MFF, escort_service_threesome_mmf: Dreier MMF, escort_service_tongue_kiss: Zungenküsse,
+  escort_service_trampling: Trampling, escort_service_travel_company: Reisebegleitung, escort_service_tv_training: TV-Training,
+  escort_service_vaginal: Vaginal-Sex, escort_service_verbal_humiliation: Verbale Erniedrigung, escort_service_video_sales: Video-Verkauf,
+  escort_service_vomit: Erbrechen, escort_service_wax_treatment: Wachsbehandlung, escort_service_webcam_sex: Webcam-Sex, escort_service_whore_training: Hurenausbildung,
+  escort_type_couples: Paare, escort_type_men: Männer, escort_type_trans: Trans*, escort_type_women: frauen, exclusive_content: Exklusiver
+    Content, facial_cumshot: Gesichtsbesamung, figure_type_ample: Mollig, figure_type_athletic: Athletisch, figure_type_average: Schlank,
+  figure_type_curvy: Curvy, figure_type_large: Dick, figure_type_normal: Normal, figure_type_slim: Dünn, fr: Französisch,
+  fsk18_user: Zeigt FSK-18 Inhalte, gender_couples: Paar, gender_female: Frau, gender_female_female: Paar w/w, gender_female_male: Paar
+    w/m, gender_identity_cis: Cis, gender_identity_non_binary: Non-binär, gender_identity_queer: Queer, gender_male: Mann,
+  gender_male_male: Paar m/m, gender_trans_female: Paar tr/w, gender_trans_male: Paar tr/m, gender_trans_trans: Paar tr/tr,
+  gender_transsexual: Trans*, golden_shower: Natursekt, hair_color_black: Schwarz, hair_color_blonde: Blond, hair_color_brown: Braun,
+  hair_color_brunette: Brünett, hair_color_light_brown: Hellbraun, hair_color_other: Andere, hair_color_red: Rot, hair_color_white: Grau/weiss,
+  hair_length_average: Schulterlange Haare, hair_length_long: Lange Haare, hair_length_none: Keine Haare, hair_length_short: Kurze
+    Haare, hair_length_very_long: Sehr lange Haare, has_avatar: Mit Foto, has_price: 'Hat Preis(e) ', has_review: Mit Bericht,
+  have_piercing: Piercings, hobby_whore: Hobbyhure, hot_user: Heiß begehrt, hu: Ungarisch, intimate_hair_haired: Behaart,
+  intimate_hair_partly_shaved: Teilrasiert, intimate_hair_shaved: Rasiert, is_creator: Creator-Escorts, is_smoker: Raucher*in,
+  it: Italienisch, kissing: Küssen, meeting_option_client_place: bei Kund*in, meeting_option_clubs: im Club, meeting_option_escort_place: bei
+    der Escort, meeting_option_escort_shared_apartment: Escorts WG, meeting_option_escort_single_apartment: Escorts Einzelwohnung,
+  meeting_option_hotel: im Hotel, meeting_option_hotel_paid_by_client: Hotel gezahlt von Kund*in, meeting_option_hotel_paid_by_escort: Hotel
+    arrangiert von Escort, meeting_option_office: im Büro, meeting_option_on_agreement: nach Absprache, meeting_option_online: Online,
+  meeting_option_outdoor: im Freien, meeting_option_vehicle: im Auto, more_than_a_week: in mehr als eine Woche, new_user: Neu
+    bei KM, non_smoker: Nichtraucher*in, on_tour: Auf Tour, online_user: Gerade online, oral_without_protection: Oral ohne
+    Schutz, partner_preference_TV_women: Transvestiten (weiblich), partner_preference_african: Dunkelhäutig, partner_preference_asian: Asiatisch,
+  partner_preference_bi_women: Bisexuelle, partner_preference_big_boobs: Große Brüste, partner_preference_bisexual: Bisexuell,
+  partner_preference_black_haired: Schwarzhaarig, partner_preference_blond: Blond, partner_preference_dominant: Doms/Dominas,
+  partner_preference_fat: Üppige Figur, partner_preference_hetero: Hetero, partner_preference_lesbians: Lesben, partner_preference_mature: Reife
+    Partner, partner_preference_middleeuro: Mitteleuropäisch, partner_preference_osteuro: Osteuropäisch, partner_preference_red_haired: Rothaarig,
+  partner_preference_slaves: Sklaven/Sklavias, partner_preference_slim: Schlanke Figur, partner_preference_small_boobs: Kleine
+    Brüste, partner_preference_small_breast_women: Kleine Oberweite, partner_preference_southeuro: Südeuropäisch, partner_preference_southeuro_women: SüdeuropäerInnen,
+  partner_preference_women_with_big_bust: Große Oberweite, partner_preference_young: Junge Partner, phone_show_user: Zeigt
+    Telefonnummer, photo_model: Foto-Modell, pierced: Gepierct, piercing_none: Keine Piercings, pl: Polnisch, plus_member_user: Plus-Mitglied,
+  porn_performer: Pornodarsteller*in, race_type_asian: Asiatisch, race_type_black: Dunkelhäutig, race_type_caucasian: Westeuropäisch,
+  race_type_east_euro: Osteuropäisch, race_type_hispanic: Lateinamerikanisch, race_type_middle_east: Orientalisch, race_type_middle_euro: Mitteleuropäisch,
+  race_type_others: Anderer Typ, race_type_south_euro: Südeuropäisch, race_type_various: Mischtyp, rape_phantasies: Vergewaltigungsfantasie,
+  relationship_status_dating: In einer offenen Beziehung, relationship_status_divorced: Geschieden, relationship_status_engaged: Verlobt,
+  relationship_status_in_a_relationship: In einer festen Beziehung, relationship_status_married: Verheiratet, relationship_status_single: Single,
+  reply_in_a_day: Antwortet meist innerhalb eines Tages, reply_in_an_hour: Antwortet meist innerhalb einer Stunde, reply_in_several_days: Antwortet
+    meist innerhalb weniger Tage, rimming: Rimming, ro: Rumänisch, ru: Russisch, safesex_user: Safer-Sex, sexual_assistant: Treffen
+    mit Menschen mit Behinderung, sexuality_bisexual: Bisexuell, sexuality_homosexual: Homosexuell, sexuality_straight: Heterosexuell,
+  slave: Devot, smoker: Raucher*in, sugarbabe: Sugar-Babe, tattoo_have: Tattoos, tattoo_none: Keine Tattoos, tattood: Tätowiert,
+  tr: Türkisch, unprotected_practices: Ungeschützte Praktiken, verified_user: ID Verifiziert, webcam_model: Webcam-Modell,
+  within_a_day: innerhalb eines Tages, within_a_few_days: innerhalb weniger Tage, within_a_few_hours: innerhalb weniger Stunden,
+  within_a_week: innerhalb einer Woche, within_an_hour: innerhalb einer Stunde}
