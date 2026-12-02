@@ -18,7 +18,9 @@ from urllib.parse import urlparse
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+import aiohttp
+
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -27,6 +29,7 @@ from homeassistant.util import dt as dt_util
 
 from . import figur, ranking, render
 from .const import (
+    OPT_USER_AGENT,
     CONF_LAT,
     CONF_LON,
     CONF_MAX_KM,
@@ -69,6 +72,7 @@ from .textutil import period_end
 
 _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
+PROFIL_STAND = 2  # raise when the profile parsers learn something that all stored profiles should get
 PROFILE_TICK = timedelta(seconds=60)
 PROFILES_PER_TICK = 12
 
@@ -127,7 +131,10 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.own_dir = self.user_dir / OWN_IMAGES  # own photos per model: eigene_bilder/<uid>/*.jpg
         self._own: dict[str, list[str]] = {}
         self.maps = Mappings(self.user_dir, load=False)
-        self.fetcher = Fetcher(async_get_clientsession(hass), REQUEST_DELAY, opts[OPT_FLARESOLVERR] or None)
+        # own session (its cookie jar is not shared with other integrations); login cookies come on top, per site
+        # from the database (cookies.py), and are renewed there from the answers
+        self.fetcher = Fetcher(async_create_clientsession(hass, cookie_jar=aiohttp.CookieJar()), REQUEST_DELAY,
+                               opts[OPT_FLARESOLVERR] or None, opts.get(OPT_USER_AGENT) or None)
         self.sites = {
             "6profis": SixProfis(self.fetcher),
             "kaufmich": Kaufmich(self.fetcher, self.maps),
@@ -169,8 +176,32 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.db.setdefault("excluded", {})  # "site:id" -> time (other gender)
         self.db.setdefault("katalog", {"felder": {}, "vorlieben": {}})
         self.db.setdefault("secret", secrets.token_hex(16))
+        self.db.setdefault("cookies", {})  # site -> login cookies (values never logged or shown)
+        self.db.setdefault("cookie_status", {})  # site -> {"erneuert": iso, "namen": [...]}
+        self.fetcher.jar = self.db["cookies"]
+        if int(self.db.get("profil_stand") or 0) < PROFIL_STAND:
+            # new profile data (phone numbers, kinky house, complete kaufmich gallery): load every listed profile
+            # once more, spread over the next hours by the normal throttling
+            now = dt_util.utcnow()
+            for i, rec in enumerate(r for r in self.models.values() if r.get("listed") and r.get("site") in self.sites):
+                rec["next_profile_at"] = (now + timedelta(seconds=30 + i)).isoformat()
+            self.db["profil_stand"] = PROFIL_STAND
+        self.fetcher.on_cookies = self._cookies_renewed
         self.search_state = self.db["searches"]
         self._unsub_tick = async_track_time_interval(self.hass, self._profile_tick, PROFILE_TICK)
+
+    @callback
+    def _cookies_renewed(self, site: str, names: list[str]) -> None:
+        self.db["cookie_status"][site] = {"erneuert": dt_util.utcnow().isoformat(), "namen": sorted(names)}
+        _LOGGER.debug("%s: Cookies erneuert (%s)", site, ", ".join(sorted(names)))
+        self._schedule_save()
+
+    def set_cookies(self, site: str, cookies: list[dict[str, Any]]) -> None:
+        """Cookies entered in the options (replace those of the site)."""
+        self.db["cookies"][site] = cookies
+        self.db["cookie_status"][site] = {"erneuert": dt_util.utcnow().isoformat(), "namen": [], "eingetragen": True}
+        self.fetcher.login.pop(site, None)
+        self._schedule_save()
 
     async def async_shutdown(self) -> None:
         if self._unsub_tick:
@@ -818,6 +849,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
                                if prof else None),
             "aufpreise": prof.get("aufpreise") or {},
             "preise": prof.get("preise") or [],
+            "kontakt": prof.get("kontakt") or [],
             "beschreibung": prof.get("beschreibung"),
             "bild": self.image_url(rec["uid"], 0) if n_img else None,
             "bilder": [self.image_url(rec["uid"], i) for i in range(n_img)],

@@ -32,7 +32,11 @@
           "vorlieben_anzahl": "Anzahl Vorlieben im Filter",
           "loeschfrist_tage": "Löschfrist nach Abwahl",
           "telegram_config_entry": "Telegram-Bot für das Menü",
-          "telegram_chat_id": "Telegram-Chat für das Menü"
+          "telegram_chat_id": "Telegram-Chat für das Menü",
+          "user_agent": "User-Agent des Browsers",
+          "cookies_kaufmich": "kaufmich.com: Cookies",
+          "cookies_kinky": "kinky.nl: Cookies",
+          "cookies_6profis": "6profis.de: Cookies"
         },
         "data_description": {
           "refresh_6profis": "6profis-Profile werden einmal beim Auftauchen und einmal nach dieser Zeit geladen.",
@@ -43,7 +47,11 @@
           "vorlieben_anzahl": "Gerade Zahl von 2 bis 20; je zwei stehen in einer Zeile der Filterkarte.",
           "loeschfrist_tage": "Models mit „Interessant“, „Besucht“ oder eigenem Kommentar bleiben dauerhaft gespeichert. Fällt das bei einem nicht mehr gelisteten Model weg, wird es erst nach dieser Frist gelöscht.",
           "telegram_config_entry": "Leer: der einzige Telegram-Bot.",
-          "telegram_chat_id": "Chat-ID, die das Menü benutzen darf (Befehl: texte.yaml, telegram.befehl, Standard /p6); leer: kein Menü."
+          "telegram_chat_id": "Chat-ID, die das Menü benutzen darf (Befehl: texte.yaml, telegram.befehl, Standard /p6); leer: kein Menü.",
+          "user_agent": "Der User-Agent des Browsers, aus dem die Cookies stammen (Cloudflare bindet seine Freigabe daran). Leer: ein aktueller Chrome.",
+          "cookies_kaufmich": "Anmelde-Cookies einfügen: JSON-Export von „Edit Cookies“/„Cookie-Editor“, ein Cookie-Header oder cookies.txt. Leer lassen: unverändert. Am besten aus einer Sitzung, die danach kein Browser mehr benutzt.",
+          "cookies_kinky": "Wie bei kaufmich (z. B. für Cloudflare).",
+          "cookies_6profis": "Wie bei kaufmich."
         }
       },
       "vorlieben": {
@@ -54,6 +62,9 @@
         "title": "Figur",
         "description": "Grenzen je Stufe. Reihenfolge: zuerst BMI aus Größe und Gewicht, dann die Angabe der Seite, zuletzt die Konfektion. Passt der BMI auf mehrere Stufen, entscheidet die Angabe der Seite. Leeres Feld = offen; sind beide Felder leer, wird die Stufe auf diesem Weg nicht ermittelt."
       }
+    },
+    "error": {
+      "cookies_ungueltig": "Keine Cookies dieser Seite erkannt (Format oder Domain prüfen)."
     }
   },
   "config_subentries": {
@@ -138,6 +149,33 @@
           "gelistet": "gelistet",
           "nicht_gelistet": "nicht mehr gelistet",
           "dauerhaft": "dauerhaft gespeichert"
+        }
+      },
+      "anmeldung_kaufmich": {
+        "name": "Anmeldung kaufmich.com",
+        "state": {
+          "keine": "keine Cookies",
+          "eingetragen": "eingetragen",
+          "angemeldet": "angemeldet",
+          "abgelaufen": "abgelaufen"
+        }
+      },
+      "anmeldung_kinky": {
+        "name": "Anmeldung kinky.nl",
+        "state": {
+          "keine": "keine Cookies",
+          "eingetragen": "eingetragen",
+          "angemeldet": "angemeldet",
+          "abgelaufen": "abgelaufen"
+        }
+      },
+      "anmeldung_6profis": {
+        "name": "Anmeldung 6profis.de",
+        "state": {
+          "keine": "keine Cookies",
+          "eingetragen": "eingetragen",
+          "angemeldet": "angemeldet",
+          "abgelaufen": "abgelaufen"
         }
       }
     },

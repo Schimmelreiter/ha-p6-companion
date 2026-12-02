@@ -10,7 +10,7 @@ from urllib.parse import parse_qsl, urljoin, urlparse
 
 from ..mapping import IGNORE, Mappings
 from ..schema import ListingItem, Profile, norm_value
-from ..textutil import clean, section, strip_tags, text_lines
+from ..textutil import clean, section, strip_tags, text_lines, kontakte
 
 if TYPE_CHECKING:
     from ..fetch import Fetcher
@@ -365,6 +365,7 @@ def parse_profile_beta(html: str, maps: Mappings) -> Profile:
         _add_option(prof, maps, strip_tags(chunk[0]), strip_tags(chunk[1]) if chunk[1] else None)
     hero = section(html, "data-hero-track", ("</section>",), 200000)
     prof.bilder = images(html, hero) or images(html)
+    prof.kontakt = kontakte(section(html, 'class="contact-options', ("</section>", 'class="footer'), 20000))
     return prof
 
 

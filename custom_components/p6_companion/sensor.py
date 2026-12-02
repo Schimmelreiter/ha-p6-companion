@@ -13,7 +13,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SITE_NAMES, STATUS_KEPT, STATUS_LISTED, STATUS_PERMANENT
+from . import cookies
+from .const import COOKIE_SITES, DOMAIN, SITE_NAMES, STATUS_KEPT, STATUS_LISTED, STATUS_PERMANENT
 from .coordinator import P6CompanionCoordinator
 from .entity import HubEntity, ModelEntity, hub_device, search_device, setup_model_platform
 from .filters import FILTER_ORDER, FILTER_ROWS
@@ -28,7 +29,8 @@ MODEL_ENTITY_KEYS = {
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     coordinator: P6CompanionCoordinator = entry.runtime_data
-    add([SelectionSensor(coordinator), VisitedSensor(coordinator), ListedSensor(coordinator)])
+    add([SelectionSensor(coordinator), VisitedSensor(coordinator), ListedSensor(coordinator),
+         *[LoginSensor(coordinator, site) for site in COOKIE_SITES]])
     for sub_id in coordinator.searches():
         add([SearchHitsSensor(coordinator, sub_id), SearchNewSensor(coordinator, sub_id),
              SearchLastSensor(coordinator, sub_id)], config_subentry_id=sub_id)
@@ -324,3 +326,39 @@ class StatusSensor(ModelEntity, SensorEntity):
         if not self.available:
             return {}
         return {"tage_verbleibend": self.coordinator.view(self.rec).get("tage_verbleibend")}
+
+
+class LoginSensor(HubEntity, SensorEntity):
+    """Login cookies of a site: none, entered, logged in, expired (names and dates only, never values)."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["keine", "eingetragen", "angemeldet", "abgelaufen"]
+    _attr_icon = "mdi:cookie-lock-outline"
+
+    def __init__(self, coordinator: P6CompanionCoordinator, site: str) -> None:
+        super().__init__(coordinator, f"anmeldung_{site}", hub_device(coordinator.config_entry))
+        self.site = site
+        self._attr_translation_placeholders = {"seite": SITE_NAMES.get(site, site)}
+
+    @property
+    def native_value(self) -> str:
+        jar = (self.coordinator.db.get("cookies") or {}).get(self.site) or []
+        if not jar:
+            return "keine"
+        info = cookies.summary(jar)
+        if not info["anzahl"]:
+            return "abgelaufen"
+        login = self.coordinator.fetcher.login.get(self.site)
+        if login is None:
+            return "eingetragen"
+        return "angemeldet" if login["ok"] else "abgelaufen"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        jar = (self.coordinator.db.get("cookies") or {}).get(self.site) or []
+        info = cookies.summary(jar)
+        status = (self.coordinator.db.get("cookie_status") or {}).get(self.site) or {}
+        login = self.coordinator.fetcher.login.get(self.site)
+        ts = lambda t: dt_util.utc_from_timestamp(t).isoformat() if t else None  # noqa: E731
+        return {"cookies": info["anzahl"], "laeuft_ab": ts(info["laeuft_ab"]), "zuletzt_erneuert": status.get("erneuert"),
+                "zuletzt_geprueft": ts(login["at"]) if login else None}

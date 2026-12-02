@@ -25,6 +25,34 @@ USER_TYPES = {"escort": 2, "client": 1, "company": 3}
 GENDERS = {1: "Boy", 2: "Girl", 3: "Trans"}
 
 
+GALLERY_URL = "https://api.kaufmich.com/api/v2/gallery/users/{username}/avatars"
+GUEST_LIMIT = "VISIBILITY_GUEST_GALLERY_LIMIT"
+
+
+def apply_gallery(prof: Profile, gallery: Any, fetcher: Any = None) -> None:
+    """All photos of the gallery (the profile itself only has its first page); blurred ones are left out.
+
+    Blurred because of the guest limit while login cookies are set: the login has expired.
+    """
+    items = (gallery or {}).get("data") if isinstance(gallery, dict) else None
+    if not isinstance(items, list):
+        return
+    urls, guest = [], False
+    for img in items:
+        if not isinstance(img, dict) or (img.get("type") or "image") != "image":
+            continue
+        if img.get("is_blurred"):
+            guest = guest or img.get("blur_reason") == GUEST_LIMIT
+            continue
+        if img.get("url") and img["url"] not in urls:
+            urls.append(img["url"])
+    if urls:
+        avatar = prof.bilder[0] if prof.bilder and prof.bilder[0] not in urls else None
+        prof.bilder = ([avatar] if avatar else []) + urls
+    if fetcher is not None and getattr(fetcher, "jar", {}).get(SITE):
+        fetcher.note_login(SITE, not guest)
+
+
 def profile_url(username: str) -> str:
     return f"https://www.kaufmich.com/p/{username.lower()}"
 
@@ -219,4 +247,11 @@ class Kaufmich:
         data = await self.fetcher.post_json(SITE, PROFILE_URL, {"username": username})
         if "result" not in data:
             return Profile(gone=True)
-        return parse_profile(data, self.maps)
+        prof = parse_profile(data, self.maps)
+        try:
+            gallery = await self.fetcher.get_json(SITE, GALLERY_URL.format(username=username))
+        except Exception as err:  # noqa: BLE001 - the profile's own (first page of the) gallery stays
+            _LOGGER.debug("kaufmich: Galerie von %s nicht geladen: %s", username, err)
+        else:
+            apply_gallery(prof, gallery, self.fetcher)
+        return prof

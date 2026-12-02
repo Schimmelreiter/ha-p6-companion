@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 from . import ranking
 from .const import OPT_TG_CHAT, OPT_TG_ENTRY
 from .haus import P as HAUS, HausDialog
-from .render import SITE_NAMES, display_vorlieben, km_text, tabu_kat, u_html, visible_sedcard
+from .render import SITE_NAMES, display_vorlieben, km_text, kontakt_text, tabu_kat, u_html, visible_sedcard
 
 if TYPE_CHECKING:
     from .coordinator import P6CompanionCoordinator
@@ -436,6 +436,8 @@ class Menue:
                 lines.append(f"fehlt: {escape(', '.join(self._missing(fehlt)))}")
             if match.tabus:
                 lines.append(f"Tabu: {escape(', '.join(self._missing(match.tabus)))}")
+        if kontakt := kontakt_text(view):
+            lines.append(kontakt)
         if view.get("besucht_am"):
             lines.append(escape(self.t("status.besucht_am_datum",
                                        datum=dt_util.parse_date(view["besucht_am"]).strftime("%d.%m.%Y"))))

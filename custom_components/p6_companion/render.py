@@ -308,6 +308,33 @@ def _vorlieben_html(view: dict[str, Any], repl: Replacements, hidden: set[str]) 
         else f"<div><b>{_h(cat)}:</b> {_h(', '.join(items))}</div>" for cat, items in vor)
 
 
+KONTAKT_ICON = {"festnetz": "☎️", "mobil": "📱", "telefon": "📞", "whatsapp": "💬 WhatsApp", "telegram": "✈️ Telegram"}
+
+
+def kontakt_html(view: dict[str, Any]) -> str:
+    """Phone numbers and messengers as links (tel:, wa.me, t.me)."""
+    links = []
+    for k in view.get("kontakt") or []:
+        icon = KONTAKT_ICON.get(k.get("art"), "📞")
+        text = icon if k.get("art") in ("whatsapp", "telegram") else f"{icon} {k.get('nummer')}"
+        links.append(f'<a href="{_h(k.get("url"))}" target="_blank" rel="noopener noreferrer">{_h(text)}</a>')
+    return f'<div class="kontakt">{" · ".join(links)}</div>' if links else ""
+
+
+def kontakt_text(view: dict[str, Any]) -> str:
+    """The same for Telegram (HTML subset)."""
+    from html import escape
+
+    out = []
+    for k in view.get("kontakt") or []:
+        icon = KONTAKT_ICON.get(k.get("art"), "📞")
+        if k.get("art") in ("whatsapp", "telegram"):
+            out.append(f'<a href="{escape(k.get("url") or "", quote=True)}">{escape(icon)}</a>')
+        else:
+            out.append(f"{icon} {escape(k.get('nummer') or '')}")
+    return " · ".join(out)
+
+
 def card_html(view: dict[str, Any], repl: Replacements, hidden_fields: set[str], hidden: set[str]) -> str:
     parts = [_head_html(view)]
     fields = visible_sedcard(view["sedcard"], hidden_fields, repl, view.get("anzeige"), _marks(view)[0])
@@ -320,6 +347,8 @@ def card_html(view: dict[str, Any], repl: Replacements, hidden_fields: set[str],
     vor = _vorlieben_html(view, repl, hidden)
     if vor:
         parts.append(f'<div class="vor">{vor}</div>')
+    if kontakt := kontakt_html(view):
+        parts.append(kontakt)
     parts.append(f'<div class="status"><code>{_h(view["uid"])}</code> · {_status_html(view)}</div>')
     return u_html("".join(parts))
 
@@ -347,6 +376,8 @@ def details_body_html(view: dict[str, Any], repl: Replacements, hidden_fields: s
         parts.append(f"<h4>Preise</h4>{prices}")
     if view.get("beschreibung") and "beschreibung" not in hidden_fields:
         parts.append(f'<h4>Beschreibung</h4><div class="text">{_h(view["beschreibung"])}</div>')
+    if kontakt := kontakt_html(view):
+        parts.append(kontakt)
     info = [f"<code>{_h(view['uid'])}</code>", _status_html(view)]
     if view.get("url") and view["status"] == "gelistet":
         site = SITE_NAMES.get(view["site"], view["site"])

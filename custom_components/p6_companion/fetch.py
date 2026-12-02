@@ -14,6 +14,8 @@ import aiohttp
 from multidict import CIMultiDict, CIMultiDictProxy
 from yarl import URL
 
+from . import cookies as ck
+
 _LOGGER = logging.getLogger(__name__)
 
 USER_AGENT = (
@@ -59,10 +61,19 @@ class Fetcher:
         session: aiohttp.ClientSession,
         delays: dict[str, float],
         flaresolverr: str | None = None,
+        user_agent: str | None = None,
     ) -> None:
         self.session = session
         self.delays = delays
         self.flaresolverr = (flaresolverr or "").rstrip("/") or None
+        self.user_agent = (user_agent or "").strip() or USER_AGENT
+        # login cookies per site (list of dicts, see cookies.py); kept by the coordinator in its database
+        self.jar: dict[str, list[dict[str, Any]]] = {}
+        self.on_cookies: Any = None  # callback(site, changed names) when the sites renew cookies
+        self.login: dict[str, dict[str, Any]] = {}  # site -> {"ok": bool, "at": time}: did the site treat us as logged in
+
+    def note_login(self, site: str, ok: bool) -> None:
+        self.login[site] = {"ok": ok, "at": time.time()}
         self._locks: dict[str, asyncio.Lock] = {}
         self._last: dict[str, float] = {}
         self._fs_ready = False
@@ -85,7 +96,7 @@ class Fetcher:
 
     def _headers(self, site: str, xhr: bool, referer: str | None, accept: str | None = None) -> dict[str, str]:
         h = {
-            "User-Agent": USER_AGENT,
+            "User-Agent": self.user_agent,
             "Accept-Language": "de-DE,de;q=0.9,nl;q=0.7,en;q=0.6",
             "Accept": accept
             or ("*/*" if xhr else "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"),
@@ -106,6 +117,22 @@ class Fetcher:
             h["Upgrade-Insecure-Requests"] = "1"
         h["Sec-Fetch-Site"] = "same-origin"
         return h
+
+    # -------------------------------------------------------------- cookies
+    def _with_cookies(self, site: str, url: str, headers: dict[str, str]) -> dict[str, str]:
+        value = ck.header(self.jar.get(site) or [], url)
+        if value:
+            headers["Cookie"] = value
+        return headers
+
+    def _take_cookies(self, site: str, url: str, resp: aiohttp.ClientResponse) -> None:
+        """Renewed login cookies from an answer (only for sites with cookies of their own)."""
+        jar = self.jar.get(site)
+        if not jar:
+            return
+        changed = ck.update(jar, resp.headers.getall("Set-Cookie", []), url)
+        if changed and self.on_cookies:
+            self.on_cookies(site, changed)
 
     # ---------------------------------------------------------- FlareSolverr
     async def _fs(self, payload: dict[str, Any]) -> tuple[int, str]:
@@ -144,11 +171,12 @@ class Fetcher:
         lock = await self._throttle(site)
         try:
             async with self.session.get(
-                url, params=params, headers=self._headers(site, xhr, referer), timeout=TIMEOUT,
-                allow_redirects=True,
+                url, params=params, headers=self._with_cookies(site, url, self._headers(site, xhr, referer)),
+                timeout=TIMEOUT, allow_redirects=True,
             ) as resp:
                 status, text = resp.status, await resp.text(errors="replace")
                 final = str(resp.url)
+                self._take_cookies(site, url, resp)
         finally:
             self._done(site, lock)
         if is_challenge(status, text):
@@ -177,8 +205,10 @@ class Fetcher:
         headers = self._headers(site, True, referer)
         headers["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"
         try:
-            async with self.session.post(url, data=urlencode(form), headers=headers, timeout=TIMEOUT) as resp:
+            async with self.session.post(url, data=urlencode(form), headers=self._with_cookies(site, url, headers),
+                                         timeout=TIMEOUT) as resp:
                 status, text = resp.status, await resp.text(errors="replace")
+                self._take_cookies(site, url, resp)
         finally:
             self._done(site, lock)
         if is_challenge(status, text):
@@ -197,8 +227,10 @@ class Fetcher:
         headers["Content-Type"] = "application/json;charset=UTF-8"
         headers["Origin"] = REFERERS.get(site, "").rstrip("/")
         try:
-            async with self.session.post(url, data=json.dumps(body), headers=headers, timeout=TIMEOUT) as resp:
+            async with self.session.post(url, data=json.dumps(body), headers=self._with_cookies(site, url, headers),
+                                         timeout=TIMEOUT) as resp:
                 status, text = resp.status, await resp.text(errors="replace")
+                self._take_cookies(site, url, resp)
         finally:
             self._done(site, lock)
         try:
@@ -212,8 +244,27 @@ class Fetcher:
     async def get_bytes(self, site: str, url: str) -> tuple[int, bytes, str]:
         headers = self._headers(site, False, None, accept="image/avif,image/webp,image/*,*/*;q=0.8")
         headers["Sec-Fetch-Dest"] = "image"
-        async with self.session.get(url, headers=headers, timeout=TIMEOUT) as resp:
+        async with self.session.get(url, headers=self._with_cookies(site, url, headers), timeout=TIMEOUT) as resp:
             return resp.status, await resp.read(), resp.headers.get("Content-Type", "image/jpeg")
+
+    async def get_json(self, site: str, url: str, params: list[tuple[str, str]] | None = None) -> Any:
+        """GET returning JSON (APIs); throttled, with the site's cookies."""
+        lock = await self._throttle(site)
+        headers = self._headers(site, True, None, accept="application/json")
+        headers["Origin"] = REFERERS.get(site, "").rstrip("/")
+        try:
+            async with self.session.get(url, params=params, headers=self._with_cookies(site, url, headers),
+                                        timeout=TIMEOUT) as resp:
+                status, text = resp.status, await resp.text(errors="replace")
+                self._take_cookies(site, url, resp)
+        finally:
+            self._done(site, lock)
+        if status >= 400:
+            raise _status_error(url, "GET", status, f"HTTP {status} {url}")
+        try:
+            return json.loads(text)
+        except ValueError as err:
+            raise _status_error(url, "GET", status, f"keine JSON-Antwort ({status})") from err
 
     async def geocode(self, query: str) -> tuple[float, float] | None:
         """City -> coordinates via OpenStreetMap Nominatim (max. 1 request/s)."""

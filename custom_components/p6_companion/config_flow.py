@@ -32,8 +32,11 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
+from . import cookies
 from .migrate import KEY as TAKEOVER_KEY, takeover_candidates
 from .const import (
+    COOKIE_SITES,
+    OPT_USER_AGENT,
     CONF_LAT,
     CONF_LON,
     CONF_MAX_KM,
@@ -131,12 +134,29 @@ class P6CompanionOptionsFlow(OptionsFlow):
         return {c: sorted(i, key=str.lower) for c, i in SIXPROFIS_CATALOG.items()}
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = dict(user_input)
+            coordinator, _ = self._ctx()
+            for site in COOKIE_SITES:  # never kept in the options: parsed and put into the database
+                text = (user_input.pop(f"cookies_{site}", None) or "").strip()
+                if not text:
+                    continue
+                try:
+                    jar = cookies.for_site(cookies.parse(text, cookies.SITE_DOMAINS[site][0]), site)
+                except (ValueError, TypeError, KeyError):
+                    jar = []
+                if not jar:
+                    errors[f"cookies_{site}"] = "cookies_ungueltig"
+                elif coordinator is not None:
+                    coordinator.set_cookies(site, jar)
+        if user_input is not None and not errors:
             data = {**DEFAULTS, **self.config_entry.options, **user_input}
             data.pop("retention_days", None)  # replaced by the grace period
             for key in (OPT_SCAN_INTERVAL, OPT_GRACE, OPT_VORLIEBEN, *OPT_REFRESH.values()):
                 data[key] = int(data[key])
             data[OPT_FLARESOLVERR] = (data.get(OPT_FLARESOLVERR) or "").strip()
+            data[OPT_USER_AGENT] = (data.get(OPT_USER_AGENT) or "").strip()
             data[OPT_TG_ENTRY] = user_input.get(OPT_TG_ENTRY) or ""
             data[OPT_TG_CHAT] = int(user_input.get(OPT_TG_CHAT) or 0)
             self._data = data
@@ -177,8 +197,10 @@ class P6CompanionOptionsFlow(OptionsFlow):
             vol.Optional(OPT_TG_CHAT, description={"suggested_value": opts[OPT_TG_CHAT] or None}): _num(
                 -(10**13), 10**13, 1
             ),
+            vol.Optional(OPT_USER_AGENT, description={"suggested_value": opts.get(OPT_USER_AGENT) or None}): TextSelector(),
+            **{vol.Optional(f"cookies_{site}"): TextSelector(TextSelectorConfig(multiline=True)) for site in COOKIE_SITES},
         })
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
     async def async_step_vorlieben(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         _, repl = self._ctx()

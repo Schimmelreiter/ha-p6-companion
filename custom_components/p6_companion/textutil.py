@@ -130,3 +130,43 @@ def period_from_title(title: str) -> tuple[str, str | None]:
     if m:
         return title[: m.start()].strip(" ,-"), title[m.start():].strip()
     return title, None
+
+
+def kontakte(html: str) -> list[dict[str, str]]:
+    """Phone numbers and messengers linked on a page: [{"art", "nummer", "url"}], without duplicates.
+
+    art: "festnetz" / "mobil" (when the link says so), "telefon", "whatsapp", "telegram".
+    """
+    import html as _html
+    from urllib.parse import unquote
+
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+
+    def add(art: str, nummer: str, url: str) -> None:
+        digits = re.sub(r"\D", "", nummer)
+        if len(digits) < 6:
+            return
+        key = f"{art if art in ('whatsapp', 'telegram') else 'tel'}:{digits[-9:]}"
+        if key in seen:
+            return
+        seen.add(key)
+        out.append({"art": art, "nummer": nummer.strip(), "url": url})
+
+    for m in re.finditer(r'<a\b([^>]*)href="tel:([^"]+)"([^>]*)>(.*?)</a>', html, re.S | re.I):
+        attrs = (m.group(1) + m.group(3) + strip_tags(m.group(4))).lower()
+        nummer = _html.unescape(unquote(m.group(2)))
+        art = "festnetz" if "festnetz" in attrs else "mobil" if ("mobil" in attrs or "mobile" in attrs) else "telefon"
+        add(art, nummer, "tel:" + re.sub(r"[^\d+]", "", nummer))
+    for m in re.finditer(r'href="(https?://(?:wa\.me|api\.whatsapp\.com/send)[^"]*)"', html, re.I):
+        url = _html.unescape(m.group(1))
+        num = re.search(r"wa\.me/(\+?\d+)|phone=(\+?\d+)", url)
+        if num:
+            n = num.group(1) or num.group(2)
+            add("whatsapp", "+" + n.lstrip("+"), f"https://wa.me/{n.lstrip('+')}")
+    for m in re.finditer(r'href="(https?://t\.me/[A-Za-z0-9_+]+)"', html, re.I):
+        url = m.group(1)
+        if url.lower() not in seen:
+            seen.add(url.lower())
+            out.append({"art": "telegram", "nummer": url.rsplit("/", 1)[-1], "url": url})
+    return out

@@ -192,6 +192,7 @@ class Profile:
     preise: list[str] = field(default_factory=list)
     bilder: list[str] = field(default_factory=list)
     beschreibung: str | None = None
+    kontakt: list[dict[str, str]] = field(default_factory=list)  # [{"art", "nummer", "url"}] (textutil.kontakte)
     unmapped: list[str] = field(default_factory=list)
     gone: bool = False
 

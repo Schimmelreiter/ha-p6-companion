@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urljoin, urlparse
 
 from ..schema import CATEGORY_ORDER, SIXPROFIS_CATALOG, SIXPROFIS_LABELS, ListingItem, Profile, canonical_category, norm_value
-from ..textutil import clean, period_from_title, section, strip_tags, to_km
+from ..textutil import clean, period_from_title, section, strip_tags, to_km, kontakte
 
 if TYPE_CHECKING:
     from ..fetch import Fetcher
@@ -160,6 +160,7 @@ def parse_profile(html: str, url: str) -> Profile:
             text = text.replace(phrase, " ")
         text = clean(re.sub(r"^Lieber Gast,?|Deine?\s+\S+\s*$", "", clean(text)))
         prof.beschreibung = text[:3000] if len(text) > 20 else None
+    prof.kontakt = kontakte(html)
     return prof
 
 
@@ -300,6 +301,7 @@ def parse_house_profile(html: str) -> Profile:
         if url not in imgs:
             imgs.append(url)
     prof.bilder = imgs
+    prof.kontakt = kontakte(html)
     if not prof.sedcard and not prof.vorlieben:
         prof.gone = True
     return prof

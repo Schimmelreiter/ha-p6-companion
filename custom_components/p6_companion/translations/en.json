@@ -32,7 +32,11 @@
           "vorlieben_anzahl": "Number of preference filters",
           "loeschfrist_tage": "Grace period after unmarking",
           "telegram_config_entry": "Telegram bot of the menu",
-          "telegram_chat_id": "Telegram chat of the menu"
+          "telegram_chat_id": "Telegram chat of the menu",
+          "user_agent": "Browser user agent",
+          "cookies_kaufmich": "kaufmich.com: cookies",
+          "cookies_kinky": "kinky.nl: cookies",
+          "cookies_6profis": "6profis.de: cookies"
         },
         "data_description": {
           "refresh_6profis": "6profis profiles are loaded on appearance and once more after this time.",
@@ -43,7 +47,11 @@
           "vorlieben_anzahl": "Even number 2–20.",
           "loeschfrist_tage": "Marked models are kept permanently; after unmarking an unlisted model it is deleted after this period.",
           "telegram_config_entry": "Empty: the only Telegram bot.",
-          "telegram_chat_id": "Chat ID that may use the menu (command: texte.yaml, telegram.befehl, default /p6); empty: no menu."
+          "telegram_chat_id": "Chat ID that may use the menu (command: texte.yaml, telegram.befehl, default /p6); empty: no menu.",
+          "user_agent": "User agent of the browser the cookies come from (Cloudflare binds its clearance to it). Empty: a current Chrome.",
+          "cookies_kaufmich": "Paste login cookies: JSON export of \"Edit Cookies\"/\"Cookie-Editor\", a Cookie header or cookies.txt. Leave empty: unchanged. Preferably from a session no browser uses afterwards.",
+          "cookies_kinky": "As for kaufmich (e.g. for Cloudflare).",
+          "cookies_6profis": "As for kaufmich."
         }
       },
       "vorlieben": {
@@ -54,6 +62,9 @@
         "title": "Figure",
         "description": "Bounds per level. Order: BMI from height and weight, then the site's statement, then dress size. Empty = open; both empty = not used."
       }
+    },
+    "error": {
+      "cookies_ungueltig": "No cookies of this site found (check format or domain)."
     }
   },
   "config_subentries": {
@@ -138,6 +149,33 @@
           "gelistet": "listed",
           "nicht_gelistet": "no longer listed",
           "dauerhaft": "kept permanently"
+        }
+      },
+      "anmeldung_kaufmich": {
+        "name": "Login kaufmich.com",
+        "state": {
+          "keine": "no cookies",
+          "eingetragen": "entered",
+          "angemeldet": "logged in",
+          "abgelaufen": "expired"
+        }
+      },
+      "anmeldung_kinky": {
+        "name": "Login kinky.nl",
+        "state": {
+          "keine": "no cookies",
+          "eingetragen": "entered",
+          "angemeldet": "logged in",
+          "abgelaufen": "expired"
+        }
+      },
+      "anmeldung_6profis": {
+        "name": "Login 6profis.de",
+        "state": {
+          "keine": "no cookies",
+          "eingetragen": "entered",
+          "angemeldet": "logged in",
+          "abgelaufen": "expired"
         }
       }
     },
