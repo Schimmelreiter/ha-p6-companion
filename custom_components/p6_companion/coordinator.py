@@ -184,6 +184,8 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.db.setdefault("katalog", {"felder": {}, "vorlieben": {}})
         self.db.setdefault("secret", secrets.token_hex(16))
         self.db.setdefault("cookies", {})  # site -> login cookies (values never logged or shown)
+        if not self.opts.get(OPT_USER_AGENT) and self.db.get("user_agent_skript"):
+            self.fetcher.user_agent = self.db["user_agent_skript"]  # reported by the userscript's browser
         self.db.setdefault("cookie_status", {})  # site -> {"erneuert": iso, "namen": [...]}
         self.fetcher.jar = self.db["cookies"]
         if int(self.db.get("profil_stand") or 0) < PROFIL_STAND:
@@ -201,6 +203,16 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
     def _cookies_renewed(self, site: str, names: list[str]) -> None:
         self.db["cookie_status"][site] = {"erneuert": dt_util.utcnow().isoformat(), "namen": sorted(names)}
         _LOGGER.debug("%s: Cookies erneuert (%s)", site, ", ".join(sorted(names)))
+        self._schedule_save()
+
+    def note_user_agent(self, ua: str | None) -> None:
+        """The userscript reports its browser's User-Agent; used unless one is set in the options
+        (Cloudflare binds its clearance cookie to the browser it was issued to)."""
+        ua = (ua or "").strip()[:400]
+        if not ua or self.opts.get(OPT_USER_AGENT) or ua == self.db.get("user_agent_skript"):
+            return
+        self.db["user_agent_skript"] = ua
+        self.fetcher.user_agent = ua
         self._schedule_save()
 
     def set_cookies(self, site: str, cookies: list[dict[str, Any]]) -> None:

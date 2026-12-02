@@ -53,7 +53,7 @@
           "loeschfrist_tage": "Models mit „Interessant“, „Besucht“ oder eigenem Kommentar bleiben dauerhaft gespeichert. Fällt das bei einem nicht mehr gelisteten Model weg, wird es erst nach dieser Frist gelöscht.",
           "telegram_config_entry": "Leer: der einzige Telegram-Bot.",
           "telegram_chat_id": "Chat-ID, die das Menü benutzen darf (Befehl: texte.yaml, telegram.befehl, Standard /p6); leer: kein Menü.",
-          "user_agent": "Der User-Agent des Browsers, aus dem die Cookies stammen (Cloudflare bindet seine Freigabe daran). Leer: ein aktueller Chrome.",
+          "user_agent": "Der User-Agent des Browsers, aus dem die Cookies stammen (Cloudflare bindet seine Freigabe daran). Leer: der vom Userscript gemeldete, sonst ein aktueller Chrome.",
           "cookies_kaufmich": "Anmelde-Cookies einfügen: JSON-Export von „Edit Cookies“/„Cookie-Editor“, ein Cookie-Header oder cookies.txt. Leer lassen: unverändert. Am besten aus einer Sitzung, die danach kein Browser mehr benutzt.",
           "cookies_kinky": "Wie bei kaufmich (z. B. für Cloudflare).",
           "cookies_6profis": "Wie bei kaufmich.",

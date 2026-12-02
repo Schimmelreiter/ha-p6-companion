@@ -44,7 +44,10 @@ erneuert sie selbst.
 auf Profilseiten von kaufmich, 6profis, kinky, ladies, erobella und eroNity ein Kasten mit **Interessant**, **Besucht …**
 (Datum und Notiz) und **Kommentar**; auf Haus-Seiten (erobella `/bordell/…`, ladies Bordelle/Laufhäuser, 6profis-Haus-Seiten)
 „Als Suche aufnehmen/entfernen“; auf Suchseiten von ladies.de (neben „Suche speichern“) und erobella
-„In P6 Companion übernehmen“.
+„In P6 Companion übernehmen“; 6profis-Suchergebnisse auch (links neben „Filter“), dort zeigt das Skript außerdem die Filter
+der Adresse als Chips (von 6profis nicht mehr ausgewertete durchgestrichen).
+- Das Skript meldet den User-Agent seines Browsers; ist in den Optionen keiner eingetragen, nutzt die Integration diesen
+  (Cloudflare bindet seine Freigabe-Cookies an den Browser).
 
 - Mit Home Assistant: Adresse aus den Optionen der Integration im Tampermonkey-Menü eintragen („Home-Assistant-Adresse …“).
   Alles geht verschlüsselt an die Integration; Texte (`texte.yaml`) und Ersetzungen kommen von dort.
@@ -122,7 +125,10 @@ HACS → Custom repositories → `https://github.com/Schimmelreiter/ha-p6-compan
 on profile pages of kaufmich, 6profis, kinky, ladies, erobella and eroNity a box with **Interessant**, **Besucht …**
 (date and note) and **Kommentar**; on house pages (erobella `/bordell/…`, ladies brothels, 6profis house sites)
 "add/remove as search"; on search pages of ladies.de (next to "Suche speichern") and erobella
-"In P6 Companion übernehmen" (take the search over).
+"In P6 Companion übernehmen" (take the search over); 6profis search results too (left of "Filter"), where the script
+also shows the filters of the address as chips (struck through when 6profis no longer evaluates them).
+- The script reports its browser's User-Agent; without one in the options the integration uses it
+  (Cloudflare binds its clearance cookies to the browser).
 
 - With Home Assistant: enter the address from the integration's options in the Tampermonkey menu ("Home-Assistant-Adresse …").
   Everything goes encrypted to the integration; texts (`texte.yaml`) and replacements come from there.

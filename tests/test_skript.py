@@ -45,8 +45,9 @@ async def test_webhook(hass: HomeAssistant, hass_client_no_auth) -> None:
     bad = skript.encrypt(skript.new_key(), {"format": skript.FORMAT, "v": 1, "kind": "status"})
     resp = await client.post(f"/api/webhook/{entry.data[skript.CONF_WEBHOOK_ID]}", json=bad)
     assert resp.status == 403
-    # unknown profile
-    ans = await _ask(client, entry, {"kind": "status", "urls": [URL]})
+    # unknown profile; the browser's User-Agent is taken over (no fixed one in the options)
+    ans = await _ask(client, entry, {"kind": "status", "urls": [URL], "ua": "Mozilla/5.0 Test"})
+    assert entry.runtime_data.fetcher.user_agent == "Mozilla/5.0 Test"
     assert ans["results"][URL] == {"known": False, "search": None}
     # mark as visited with a date and a note
     ans = await _ask(client, entry, {"kind": "set", "url": URL, "name": "Bella", "besucht": True,

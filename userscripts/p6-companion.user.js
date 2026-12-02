@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.3.0
+// @version      1.4.0
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -35,7 +35,7 @@
 (() => {
   'use strict';
   if (window.top !== window) return;
-  const VER = '1.3.0';
+  const VER = '1.4.0';
   const gm = (k, d) => { try { const v = GM_getValue(k); return v === undefined ? d : v; } catch (e) { return d; } };
   const gs = (k, v) => { try { GM_setValue(k, v); } catch (e) { /* ignore */ } };
 
@@ -243,7 +243,7 @@
     const key = await crypto.subtle.importKey('raw', b64url(a.key), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key,
-      new TextEncoder().encode(JSON.stringify({ format: 'p6-companion', v: 1, script: VER, ...obj })));
+      new TextEncoder().encode(JSON.stringify({ format: 'p6-companion', v: 1, script: VER, ua: navigator.userAgent, ...obj })));
     const res = await post(a.url, { v: 1, iv: b64(iv), data: b64(ct) });
     if (res.status === 403) throw new Error('Schlüssel passt nicht – Adresse in Home Assistant neu kopieren');
     if (res.status === 404) throw new Error('Adresse unbekannt – P6 Companion in Home Assistant eingerichtet?');
@@ -306,6 +306,7 @@
     if (H.endsWith('6profis.de')) {
       if (/^model-/.test(H) || (/\.html$/.test(P) && H === '6profis.de')) return { type: 'profil' };
       if (H !== '6profis.de' && (P === '/' || P === '')) return { type: 'haus' };
+      if (H === '6profis.de' && /^\/__dein-suchergebnis\.php$/.test(P)) return { type: 'liste', sixprofis: true };
       return null;
     }
     if (H === 'beisara.de' || H === 'ac-erotica.de') return (P === '/' || P === '' || P === '/index.html') ? { type: 'haus' } : null;
@@ -498,6 +499,7 @@
     if (INFO.type === 'liste') {
       if (!onHa) { box.remove(); return; }  // searches need Home Assistant
       if (INFO.ladies && placeLadiesButton(s)) { box.remove(); return; }
+      if (INFO.sixprofis && placeSixprofisButton(s)) { box.remove(); return; }
       kids.push(el('div', { class: 'p6c-stand', text: s.search ? T('skript.suche_ist', { name: s.search }) : '' }));
       kids.push(knopf('puff', s.search ? T('skript.suche_entfernen') : T('skript.suche_uebernehmen'), !!s.search, toggleSearch));
     } else if (INFO.type === 'haus') {
@@ -549,6 +551,68 @@
     b.title = s.search ? T('skript.suche_entfernen') : '';
     return true;
   }
+  function placeSixprofisButton(s) {
+    // 6profis search result: left of its "Filter" link, looking like it
+    const filter = [...document.querySelectorAll('.suche_top a')].find((a) => /Filter/.test(a.textContent));
+    if (!filter) return false;
+    let b = document.getElementById('p6c-suche');
+    if (!b) {
+      b = el('button', { id: 'p6c-suche', type: 'button', onclick: toggleSearch });
+      const cs = getComputedStyle(filter);
+      for (const k of ['color', 'backgroundColor', 'font', 'padding', 'borderRadius', 'border', 'lineHeight', 'textTransform', 'letterSpacing']) b.style[k] = cs[k];
+      b.style.marginRight = '8px';
+      b.style.cursor = 'pointer';
+      filter.before(b);
+    }
+    b.textContent = s.search ? T('skript.suche_in', { name: s.search }) : T('skript.suche_uebernehmen');
+    b.title = s.search ? T('skript.suche_entfernen') : '';
+    return true;
+  }
+
+  // 6profis: the filters of an (old, saved) detail search are not shown by the page any more -> chips.
+  // Codes found by comparing results with known sedcards (12/2026); 6profis ignores some parameters by now.
+  const SIXP = {
+    pelo: { pe_0: 'Girls', pe_1: 'Trans', pe_2: 'Boys', pe_3: 'Paare', i_alle: 'Alle', l_alle: 'Locations & Agenturen' },
+    inra: { 0: 'komplett rasiert', 1: 'teilrasiert', 2: 'nicht rasiert', 3: 'keine Angabe' },
+    haty: { 1: 'europäisch', 2: 'südländisch', 3: 'asiatisch', 4: 'afrikanisch', 6: 'keine Angabe' },
+    ignoriert: ['alter', 'groesse', 'koerbchen', 'konfektion', 'tattoos', 'piercings', 'sprache', 'raucher'],
+  };
+  function sixprofisFilters() {
+    const q = new URLSearchParams(location.search);
+    const chips = [];
+    const add = (text, aktiv = true) => chips.push({ text, aktiv });
+    if (q.get('suche')) add('Ort: ' + q.get('suche'));
+    if (q.get('umkreis')) add('Umkreis: ' + q.get('umkreis') + ' km');
+    for (const p of (q.get('pelo') || '').split(',').filter(Boolean)) add(SIXP.pelo[p] || p.replace(/^l_/, ''));
+    if (q.get('sonder')) add(q.get('sonder'));
+    const haty = [...q.keys()].filter((k) => /^haty_\d+$/.test(k) && q.get(k) === '1').map((k) => SIXP.haty[k.slice(5)] || 'Code ' + k.slice(5));
+    if (haty.length) add('Hauttyp: ' + haty.join(', '));
+    const inra = q.get('inra');
+    if (inra != null && inra !== '-1') add('Intimrasur: ' + (SIXP.inra[inra] || 'Code ' + inra));
+    for (const k of [...q.keys()].filter((k) => k.startsWith('s_'))) add(k.slice(2));
+    const range = (name, label, unit = '') => {
+      const a = q.get(name + '_von'), b = q.get(name + '_bis');
+      if (a || b) add(`${label}: ${a || '…'}–${b || '…'}${unit}`, false);
+    };
+    range('alter', 'Alter'); range('groesse', 'Größe', ' cm'); range('koerbchen', 'Körbchen (Code)'); range('konfektion', 'Konfektion (Code)');
+    for (const k of ['tattoos', 'piercings', 'sprache', 'raucher']) if (q.get(k) && q.get(k) !== 'egal') add(`${k}: ${q.get(k)}`, false);
+    return chips;
+  }
+  function showSixprofisFilters() {
+    const bar = document.querySelector('section.search_chips');
+    if (!bar || document.getElementById('p6c-chips')) return;
+    const chips = sixprofisFilters();
+    if (!chips.length) return;
+    const wrap = el('div', { id: 'p6c-chips', style: 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0' });
+    for (const c of chips) {
+      wrap.append(el('span', {
+        text: c.text, title: c.aktiv ? '' : 'Steht in der Adresse, 6profis wertet es aber nicht mehr aus',
+        style: `display:inline-block;padding:3px 10px;border-radius:14px;font-size:13px;border:1px solid ${c.aktiv ? '#d81b60' : '#777'};`
+          + `color:${c.aktiv ? '#fff' : '#999'};background:${c.aktiv ? '#d81b60' : 'transparent'};${c.aktiv ? '' : 'text-decoration:line-through;'}`,
+      }));
+    }
+    bar.prepend(wrap);
+  }
   async function toggleSearch() {
     try {
       const add = !(STATE && STATE.search);
@@ -587,6 +651,7 @@
     loadTexts();
     watchReplacements();
     if (!INFO) { syncTexts().catch(() => {}); return; }
+    if (INFO.sixprofis) showSixprofisFilters();
     URL_ = pageUrl();
     NAME = pageName(INFO);
     syncTexts().catch(() => {}).then(render);

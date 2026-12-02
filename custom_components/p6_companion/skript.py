@@ -275,6 +275,7 @@ async def _handle(hass: HomeAssistant, webhook_id: str, request: web.Request) ->
     if p.get("format") != FORMAT or p.get("v") != 1:
         return web.json_response({"error": "format"}, status=HTTPStatus.BAD_REQUEST)
     coordinator = entry.runtime_data
+    coordinator.note_user_agent(p.get("ua"))
     kind = p.get("kind")
     try:
         if kind == "status":

@@ -53,7 +53,7 @@
           "loeschfrist_tage": "Marked models are kept permanently; after unmarking an unlisted model it is deleted after this period.",
           "telegram_config_entry": "Empty: the only Telegram bot.",
           "telegram_chat_id": "Chat ID that may use the menu (command: texte.yaml, telegram.befehl, default /p6); empty: no menu.",
-          "user_agent": "User agent of the browser the cookies come from (Cloudflare binds its clearance to it). Empty: a current Chrome.",
+          "user_agent": "The User-Agent of the browser the cookies come from (Cloudflare binds its clearance to it). Empty: the one reported by the userscript, otherwise a current Chrome.",
           "cookies_kaufmich": "Paste login cookies: JSON export of \"Edit Cookies\"/\"Cookie-Editor\", a Cookie header or cookies.txt. Leave empty: unchanged. Preferably from a session no browser uses afterwards.",
           "cookies_kinky": "As for kaufmich (e.g. for Cloudflare).",
           "cookies_6profis": "As for kaufmich.",
