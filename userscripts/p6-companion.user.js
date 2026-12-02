@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.4.0
+// @version      1.4.1
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -570,12 +570,14 @@
   }
 
   // 6profis: the filters of an (old, saved) detail search are not shown by the page any more -> chips.
-  // Codes found by comparing results with known sedcards (12/2026); 6profis ignores some parameters by now.
+  // Codes found by comparing results with known sedcards (12/2026). A range (alter, groesse, koerbchen, konfektion)
+  // only counts with <name>_auswahl=1; alter in years, groesse in cm, koerbchen 1=A, konfektion 1=30 (8=44).
   const SIXP = {
     pelo: { pe_0: 'Girls', pe_1: 'Trans', pe_2: 'Boys', pe_3: 'Paare', i_alle: 'Alle', l_alle: 'Locations & Agenturen' },
     inra: { 0: 'komplett rasiert', 1: 'teilrasiert', 2: 'nicht rasiert', 3: 'keine Angabe' },
     haty: { 1: 'europäisch', 2: 'südländisch', 3: 'asiatisch', 4: 'afrikanisch', 6: 'keine Angabe' },
-    ignoriert: ['alter', 'groesse', 'koerbchen', 'konfektion', 'tattoos', 'piercings', 'sprache', 'raucher'],
+    koerbchen: (n) => 'ABCDEFGHIJK'[Number(n) - 1] || n,
+    konfektion: (n) => (Number(n) > 0 ? String(28 + 2 * Number(n)) : n),
   };
   function sixprofisFilters() {
     const q = new URLSearchParams(location.search);
@@ -590,12 +592,13 @@
     const inra = q.get('inra');
     if (inra != null && inra !== '-1') add('Intimrasur: ' + (SIXP.inra[inra] || 'Code ' + inra));
     for (const k of [...q.keys()].filter((k) => k.startsWith('s_'))) add(k.slice(2));
-    const range = (name, label, unit = '') => {
+    const range = (name, label, unit = '', wert = (x) => x) => {
       const a = q.get(name + '_von'), b = q.get(name + '_bis');
-      if (a || b) add(`${label}: ${a || '…'}–${b || '…'}${unit}`, false);
+      if (a || b) add(`${label}: ${a ? wert(a) : '…'}–${b ? wert(b) : '…'}${unit}`, q.get(name + '_auswahl') === '1');
     };
-    range('alter', 'Alter'); range('groesse', 'Größe', ' cm'); range('koerbchen', 'Körbchen (Code)'); range('konfektion', 'Konfektion (Code)');
-    for (const k of ['tattoos', 'piercings', 'sprache', 'raucher']) if (q.get(k) && q.get(k) !== 'egal') add(`${k}: ${q.get(k)}`, false);
+    range('alter', 'Alter'); range('groesse', 'Größe', ' cm');
+    range('koerbchen', 'Körbchen', '', SIXP.koerbchen); range('konfektion', 'Konfektion', '', SIXP.konfektion);
+    for (const k of ['tattoos', 'piercings', 'sprache', 'raucher']) if (q.get(k) && q.get(k) !== 'egal') add(`${k}: ${q.get(k)}`);
     return chips;
   }
   function showSixprofisFilters() {
@@ -606,7 +609,7 @@
     const wrap = el('div', { id: 'p6c-chips', style: 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0' });
     for (const c of chips) {
       wrap.append(el('span', {
-        text: c.text, title: c.aktiv ? '' : 'Steht in der Adresse, 6profis wertet es aber nicht mehr aus',
+        text: c.text, title: c.aktiv ? '' : 'Steht in der Adresse, wirkt aber nicht (6profis braucht dafür <feld>_auswahl=1)',
         style: `display:inline-block;padding:3px 10px;border-radius:14px;font-size:13px;border:1px solid ${c.aktiv ? '#d81b60' : '#777'};`
           + `color:${c.aktiv ? '#fff' : '#999'};background:${c.aktiv ? '#d81b60' : 'transparent'};${c.aktiv ? '' : 'text-decoration:line-through;'}`,
       }));

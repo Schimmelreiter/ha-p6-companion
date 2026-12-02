@@ -132,6 +132,42 @@ def period_from_title(title: str) -> tuple[str, str | None]:
     return title, None
 
 
+LAENDER = {"kinky": "31"}  # country code per site for national numbers (0...); default Germany
+
+
+def international(nummer: str, land: str = "49") -> str:
+    """Phone number in international form without spaces: "0179 1234567" -> "+491791234567".
+
+    "00..." becomes "+...", a leading 0 gets the country code; anything else stays as it was
+    (no way to tell a national number without 0 from a foreign one).
+    """
+    raw = (nummer or "").strip()
+    if raw.startswith(("+", "00")):
+        raw = re.sub(r"\(\s*0\s*\)", "", raw)  # "+49 (0)2133 ..." -> "+49 2133 ..."
+    digits = re.sub(r"\D", "", raw)
+    if len(digits) < 6:
+        return raw
+    if raw.startswith("+"):
+        return "+" + digits
+    if digits.startswith("00"):
+        return "+" + digits[2:]
+    if digits.startswith("0"):
+        return f"+{land}{digits[1:]}"
+    return raw
+
+
+def kontakt_international(kontakt: dict[str, str], land: str = "49") -> dict[str, str]:
+    """A contact with its number (and tel:/wa.me link) in international form."""
+    art = kontakt.get("art")
+    if art == "telegram":
+        return kontakt
+    nummer = international(kontakt.get("nummer") or "", land)
+    if not nummer.startswith("+"):
+        return kontakt
+    url = f"https://wa.me/{nummer[1:]}" if art == "whatsapp" else f"tel:{nummer}"
+    return {**kontakt, "nummer": nummer, "url": url}
+
+
 def kontakte(html: str) -> list[dict[str, str]]:
     """Phone numbers and messengers linked on a page: [{"art", "nummer", "url"}], without duplicates.
 

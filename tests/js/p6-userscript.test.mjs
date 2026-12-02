@@ -219,7 +219,7 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
 // 9) 6profis search result: filters of the address as chips, button left of "Filter", User-Agent sent along
 {
   const db = { models: {}, searches: {}, calls: [], texte: null, textStand: 0 };
-  const URL = 'https://www.6profis.de/__dein-suchergebnis.php?suche=52134+Musterstadt&action=suche&pelo=pe_0&alter_von=18&alter_bis=36&inra=-1&haty_4=1&detailsuch=1';
+  const URL = 'https://www.6profis.de/__dein-suchergebnis.php?suche=52134+Musterstadt&action=suche&pelo=pe_0&alter_von=18&alter_bis=36&koerbchen_auswahl=1&koerbchen_von=2&koerbchen_bis=4&konfektion_auswahl=1&konfektion_von=8&konfektion_bis=14&inra=-1&haty_4=1&detailsuch=1';
   const html = '<html><head><title>Dein Suchergebnis</title></head><body><section class="suche_top"><a href="#"><svg></svg>Filter</a></section>'
     + '<section class="search_chips"></section><h1>Dein Suchergebnis</h1></body></html>';
   const seen = [];
@@ -227,7 +227,8 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   const { d } = await page(URL, html, { store: { p6c_ha: HA }, ha: (req) => { seen.push(req); ha(req); }, prompts: ['Musterstadt 6profis'] });
   await tick();
   const chips = [...d.querySelectorAll('#p6c-chips span')].map((c) => [c.textContent, !c.style.textDecoration.includes('line-through')]);
-  assert.deepEqual(chips, [['Ort: 52134 Musterstadt', true], ['Girls', true], ['Hauttyp: afrikanisch', true], ['Alter: 18–36', false]]);
+  assert.deepEqual(chips, [['Ort: 52134 Musterstadt', true], ['Girls', true], ['Hauttyp: afrikanisch', true], ['Alter: 18–36', false],
+    ['Körbchen: B–D', true], ['Konfektion: 44–56', true]]);
   const b = d.getElementById('p6c-suche');
   assert.ok(b && b.nextElementSibling.textContent.includes('Filter'), 'left of Filter');
   b.click(); await tick(); await tick();

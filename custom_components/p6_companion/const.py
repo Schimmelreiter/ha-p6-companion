@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "p6_companion"
 NAME = "P6 Companion"
-VERSION = "2.8.1"  # keep in line with manifest.json
+VERSION = "2.8.2"  # keep in line with manifest.json
 
 SUBENTRY_SEARCH = "search"
 

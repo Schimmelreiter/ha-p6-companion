@@ -71,7 +71,7 @@ from .sites.eronity import Eronity
 from .sites.kinky import Kinky
 from .sites.ladies import Ladies
 from .sites.sixprofis import SixProfis
-from .textutil import period_end
+from .textutil import LAENDER, kontakt_international, period_end
 
 _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
@@ -1001,10 +1001,11 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         out, seen = [], set()
         for r in [rec, *self._others(rec)]:
             for k in (r.get("profile") or {}).get("kontakt") or []:
-                key = dedupe.phone_key(k.get("nummer", "")) or k.get("url")
+                messenger = k.get("art") in ("whatsapp", "telegram")
+                key = f"{k.get('art') if messenger else 'tel'}:{dedupe.phone_key(k.get('nummer', '')) or k.get('url')}"
                 if key not in seen:
                     seen.add(key)
-                    out.append(k)
+                    out.append(kontakt_international(k, LAENDER.get(r.get("site"), "49")))
         return out
 
     def _refresh_selection(self, data_changed: bool = True) -> None:
