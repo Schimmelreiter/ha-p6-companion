@@ -1205,7 +1205,8 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         """Profile links of the model and of the same model on other sites."""
         out = []
         for r in [rec, *self._others(rec)]:
-            if r.get("url") and r.get("listed", True):
+            # eroNity profiles stay reachable even when no search lists them (2.11.1)
+            if r.get("url") and (r.get("listed", True) or r.get("site") == "eronity"):
                 out.append({"seite": SITE_NAMES.get(r["site"], r["site"]), "url": r["url"]})
         return out
 

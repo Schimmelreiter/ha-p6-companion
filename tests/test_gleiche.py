@@ -56,6 +56,8 @@ async def test_gleiches_model(hass: HomeAssistant, hass_client_no_auth) -> None:
                                "bild": "https://www.eronity.com/content/amateur/nity/abc123.jpg"})
     ern = next(r for r in c.models.values() if r["site"] == "eronity")
     assert c.image_sources(ern) == ["https://www.eronity.com/content/amateur/nity/abc123.jpg"]
+    html = c._md(ern["uid"], "card_html")  # 2.11.1: name links to the profile, site shown although not listed
+    assert f'<a href="{ERN}"' in html and "eroNity" in html
     await _ask(client, entry, {"kind": "set", "url": ERN, "bild": "https://evil.example/x.jpg"})
     assert c.image_sources(ern) == ["https://www.eronity.com/content/amateur/nity/abc123.jpg"]
     # pictures that drop out of an ad are kept (never deleted)

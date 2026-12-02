@@ -5,10 +5,10 @@ from __future__ import annotations
 from html import escape
 from typing import Any
 
+from .const import SITE_NAMES
 from .mapping import Replacements
 from .schema import FIELDS, category_rank
 
-SITE_NAMES = {"6profis": "6profis.de", "kaufmich": "kaufmich.com", "kinky": "kinky.nl"}
 TABUS = "Tabus"
 # underline marks; they survive escaping and become <u> at the end (u_html)
 U_OPEN, U_CLOSE = "\x01", "\x02"
@@ -283,7 +283,11 @@ def _h(text: Any) -> str:
 
 def _head_html(view: dict[str, Any]) -> str:
     alter = view["sedcard"].get("alter")
-    out = [f'<h3>{_h(view["name"])}{_h(f", {alter}") if alter else ""}</h3>']
+    name = f'{_h(view["name"])}{_h(f", {alter}") if alter else ""}'
+    url = str(view.get("url") or "")
+    if url.startswith(("https://", "http://")):  # 2.11.1: the name opens the profile
+        name = f'<a href="{_h(url)}" target="_blank" rel="noopener noreferrer">{name}</a>'
+    out = [f"<h3>{name}</h3>"]
     sites = " + ".join(x["seite"] for x in view.get("links") or []) or SITE_NAMES.get(view["site"])
     where = [x for x in (view.get("haus"), view.get("ort"), km_text(view.get("distanz")), sites) if x]
     if where:
