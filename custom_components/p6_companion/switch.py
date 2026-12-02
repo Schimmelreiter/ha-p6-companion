@@ -22,7 +22,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEnt
     add([FilterSwitch(coordinator, key) for key in SWITCH_FILTERS if enabled(key, coordinator.vorlieben_count)])
     setup_model_platform(
         hass, entry, add,
-        lambda c, uid: [FlagSwitch(c, uid, "interessant", "p6:nutte"), FlagSwitch(c, uid, "besucht", "p6:penis_geld")],
+        lambda c, uid: [FlagSwitch(c, uid, "interessant", "p6:nutte"), FlagSwitch(c, uid, "besucht", "p6:penis_geld"),
+                        FlagSwitch(c, uid, "uninteressant", "mdi:thumb-down-outline")],
     )
 
 
@@ -59,7 +60,7 @@ class FilterSwitch(HubEntity, SwitchEntity, RestoreEntity):
         if self.is_lock:
             self._attr_translation_placeholders = {"kriterium": CRITERIA[key[8:]][0]}
         else:
-            self._attr_icon = "mdi:map-marker-check-outline" if key == "nur_anwesend" else "mdi:star-outline"
+            self._attr_icon = "mdi:map-marker-check-outline" if key == "nur_anwesend" else "mdi:thumb-down-outline"
 
     @property
     def icon(self) -> str | None:

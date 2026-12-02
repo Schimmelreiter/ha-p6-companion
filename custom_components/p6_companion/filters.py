@@ -36,7 +36,7 @@ NUMBER_FILTERS: dict[str, tuple[float, float, float, str | None, float]] = {
     "karten": (1, 40, 1, "Karten", 7),
 }
 
-SWITCH_FILTERS = ["nur_interessant", "nur_anwesend"] + [f"pflicht_{c}" for c in CRITERIA]
+SWITCH_FILTERS = ["auch_uninteressant", "nur_anwesend"] + [f"pflicht_{c}" for c in CRITERIA]
 
 SORT_LABELS = {"entfernung": "Entfernung", "neueste": "Neueste", "endet_bald": "Endet bald"}
 CUPS = ["A", "B", "C", "D", "E", "F", "G", "H"]
@@ -44,7 +44,7 @@ CUPS = ["A", "B", "C", "D", "E", "F", "G", "H"]
 FILTER_ORDER: list[tuple[str, str]] = (
     [("number", k) for k in NUMBER_FILTERS if k != "karten"]
     + [("select", k) for k in SELECT_FILTERS if k != "sortierung"]
-    + [("switch", "nur_anwesend"), ("select", "sortierung"), ("number", "karten"), ("switch", "nur_interessant")]
+    + [("switch", "nur_anwesend"), ("select", "sortierung"), ("number", "karten"), ("switch", "auch_uninteressant")]
     + [("switch", f"pflicht_{c}") for c in CRITERIA]
 )
 
@@ -76,7 +76,7 @@ FILTER_ROWS: list[list[tuple[str, str, str]]] = [
     *[[("select", f"vorliebe_{i}", f"Vorliebe {i}"), _lock(f"vorliebe_{i}"),
        ("select", f"vorliebe_{i + 1}", f"Vorliebe {i + 1}"), _lock(f"vorliebe_{i + 1}")]
       for i in range(1, VORLIEBEN_COUNT + 1, 2)],
-    [("switch", "nur_anwesend", "Nur anwesende"), _lock("anwesend"), ("switch", "nur_interessant", "Nur interessante"),
+    [("switch", "nur_anwesend", "Nur anwesende"), _lock("anwesend"), ("switch", "auch_uninteressant", "Auch uninteressante"),
      ("", "", "")],  # empty lock column keeps the halves aligned
 ]
 

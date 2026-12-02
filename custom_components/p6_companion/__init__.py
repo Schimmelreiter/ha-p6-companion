@@ -152,6 +152,7 @@ OBSOLETE = (
     ("select", "filter_geschlecht"), ("switch", "filter_pflicht_geschlecht"), ("switch", "filter_pflicht_vorlieben"),
     ("select", "filter_figur"), ("number", "filter_konfektion_min"), ("number", "filter_konfektion_max"),
     ("switch", "filter_pflicht_konfektion"), ("select", "filter_haarlaenge"),
+    ("switch", "filter_nur_interessant"),  # 2.9.0: replaced by filter_auch_uninteressant
 )
 
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.4.2
+// @version      1.5.0
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -45,6 +45,7 @@
     'status.besucht': 'Besucht',
     'status.besucht_am_datum': 'besucht am {datum}',
     'skript.interessant': 'Interessant',
+    'skript.uninteressant': 'Uninteressant',
     'skript.besucht_knopf': 'Besucht …',
     'skript.kommentar': 'Kommentar',
     'skript.unbekannt': 'Noch nicht erfasst',
@@ -353,9 +354,9 @@
   function localSet(url, name, patch) {
     const all = local();
     const k = normUrl(url);
-    const cur = all[k] || { name, interessant: false, besucht: false, besucht_am: null, kommentar: null };
+    const cur = all[k] || { name, interessant: false, besucht: false, uninteressant: false, besucht_am: null, kommentar: null };
     const neu = { ...cur, ...patch };
-    if (!neu.interessant && !neu.besucht && !neu.kommentar) delete all[k]; else all[k] = neu;
+    if (!neu.interessant && !neu.besucht && !neu.uninteressant && !neu.kommentar) delete all[k]; else all[k] = neu;
     gs('p6c_local', all);
     return localState(url);
   }
@@ -392,6 +393,8 @@
   // ------------------------------------------------------------------ UI
   // icons: p6:nutte, p6:penis_geld, p6:puff (tools/icons/gen_icons.py); pencil from Material Design Icons (Apache 2.0)
   const ICON = {"nutte": "M4.1 2.5A2 2 0 1 1 8.1 2.5A2 2 0 1 1 4.1 2.5ZM4.1 2.3C4 4.6 3.5 6.6 4.1 8.4L5.4 7.9L5.5 4ZM5.2 4.4L7 4.4C8.2 4.8 8.8 5.5 8.6 6.4C8.5 7.2 9.1 7.6 8.8 8.4C8.5 9.1 7.5 9.4 7.4 10.3C7.3 11.3 9.4 12.2 9.4 13.8C9.4 15.6 8.5 17.2 8.7 19.6L9.4 22L10.9 23.2L8.4 23.2L8.1 22.3L7.4 19.8C7.2 18.2 6.8 16.6 6.5 15.6C6.1 17 5.9 18.6 5.1 20L3.9 22.6L4.1 23.2L2.1 23.2L3.1 22.1L3.9 19.6C4.4 17.6 3.9 15.4 4.1 13.6C4.3 12 5.4 11.2 5.3 10C5.2 8.6 4.4 7.6 4.5 6.2C4.5 5.2 4.8 4.7 5.2 4.4ZM8.4 5.9C10.1 6.8 11.1 8.3 11.1 9.6C11 10.6 9.9 11.4 9 12.1L8.4 11.4C9.1 10.8 10 10.2 9.9 9.6C9.8 8.6 9 7.8 8.2 7.2ZM14 5.2A4.6 4.6 0 1 1 23.2 5.2A4.6 4.6 0 1 1 14 5.2ZM20.87 7.47V6.41Q20.58 6.68 20.27 6.82Q19.96 6.95 19.62 6.95Q19.19 6.95 18.89 6.74Q18.59 6.53 18.42 6.12H19.45L19.75 5.45H18.28Q18.28 5.39 18.28 5.34Q18.28 5.29 18.28 5.24Q18.28 5.12 18.28 5.06Q18.28 5 18.29 4.94H19.97L20.26 4.28H18.42Q18.58 3.87 18.88 3.66Q19.19 3.45 19.62 3.45Q19.96 3.45 20.28 3.59Q20.59 3.72 20.87 3.99V2.93Q20.54 2.75 20.19 2.65Q19.83 2.55 19.45 2.55Q18.56 2.55 17.95 3Q17.34 3.44 17.08 4.28H16.63L16.33 4.94H16.97Q16.97 4.99 16.96 5.05Q16.96 5.1 16.96 5.2Q16.96 5.3 16.96 5.35Q16.97 5.4 16.97 5.45H16.63L16.33 6.12H17.08Q17.33 6.95 17.94 7.4Q18.56 7.84 19.45 7.84Q19.83 7.84 20.19 7.75Q20.54 7.65 20.87 7.47Z", "geld": "M5.88 21L5.88 9.88C6.62 9.44 9.38 9.44 10.12 9.88L10.12 21ZM5 9.38C4.62 6.5 6 4.38 8 4.38C10 4.38 11.38 6.5 11 9.38C9.62 8.81 6.38 8.81 5 9.38ZM7.85 5.88L8.15 5.88L8.22 4.44L7.78 4.44ZM3 21.38A2.62 2.62 0 1 1 8.25 21.38A2.62 2.62 0 1 1 3 21.38ZM7.75 21.38A2.62 2.62 0 1 1 13 21.38A2.62 2.62 0 1 1 7.75 21.38ZM13.8 6A4.6 4.6 0 1 1 23 6A4.6 4.6 0 1 1 13.8 6ZM20.67 8.27V7.21Q20.38 7.48 20.07 7.62Q19.76 7.75 19.42 7.75Q18.99 7.75 18.69 7.54Q18.39 7.33 18.22 6.92H19.25L19.55 6.25H18.08Q18.08 6.19 18.08 6.14Q18.08 6.09 18.08 6.04Q18.08 5.92 18.08 5.86Q18.08 5.8 18.09 5.74H19.77L20.06 5.08H18.22Q18.38 4.67 18.68 4.46Q18.99 4.25 19.42 4.25Q19.76 4.25 20.08 4.39Q20.39 4.52 20.67 4.79V3.73Q20.34 3.55 19.99 3.45Q19.63 3.36 19.25 3.36Q18.36 3.36 17.75 3.8Q17.14 4.24 16.88 5.08H16.43L16.13 5.74H16.77Q16.77 5.79 16.76 5.85Q16.76 5.9 16.76 6Q16.76 6.1 16.76 6.15Q16.77 6.2 16.77 6.25H16.43L16.13 6.92H16.88Q17.13 7.75 17.74 8.2Q18.36 8.64 19.25 8.64Q19.63 8.64 19.99 8.55Q20.34 8.45 20.67 8.27Z", "puff": "M17.8 2.4L23.9 8.4L23.9 9.6L23 9.6L23 23.2L12.6 23.2L12.6 9.6L11.7 9.6L11.7 8.4ZM19.77 15.77V14.85Q19.52 15.09 19.25 15.2Q18.98 15.32 18.69 15.32Q18.32 15.32 18.06 15.14Q17.8 14.96 17.65 14.6H18.53L18.8 14.02H17.53Q17.52 13.97 17.52 13.92Q17.52 13.88 17.52 13.84Q17.52 13.73 17.52 13.68Q17.52 13.62 17.53 13.58H18.99L19.25 13H17.65Q17.78 12.65 18.05 12.46Q18.31 12.28 18.69 12.28Q18.98 12.28 19.26 12.4Q19.53 12.52 19.77 12.75V11.83Q19.49 11.67 19.18 11.58Q18.87 11.5 18.54 11.5Q17.76 11.5 17.23 11.88Q16.7 12.27 16.47 13H16.09L15.83 13.58H16.38Q16.38 13.62 16.38 13.67Q16.38 13.72 16.38 13.8Q16.38 13.88 16.38 13.93Q16.38 13.98 16.38 14.02H16.09L15.83 14.6H16.47Q16.7 15.32 17.23 15.71Q17.76 16.1 18.54 16.1Q18.87 16.1 19.18 16.02Q19.49 15.93 19.77 15.77ZM17.3 18.6A1 1 0 0 0 16.3 19.6V22.2A1 1 0 0 0 17.3 23.2H18.3A1 1 0 0 0 19.3 22.2V19.6A1 1 0 0 0 18.3 18.6ZM16.7 6.9A1.1 1.1 0 1 0 18.9 6.9A1.1 1.1 0 1 0 16.7 6.9ZM3.55 3.5A1.84 1.84 0 1 1 7.23 3.5A1.84 1.84 0 1 1 3.55 3.5ZM3.55 3.32C3.46 5.43 3 7.27 3.55 8.93L4.75 8.47L4.84 4.88ZM4.56 5.25L6.22 5.25C7.32 5.62 7.88 6.26 7.69 7.09C7.6 7.82 8.15 8.19 7.88 8.93C7.6 9.57 6.68 9.85 6.59 10.68C6.5 11.6 8.43 12.42 8.43 13.9C8.43 15.55 7.6 17.02 7.78 19.23L8.43 21.44L9.81 22.54L7.51 22.54L7.23 21.72L6.59 19.42C6.4 17.94 6.04 16.47 5.76 15.55C5.39 16.84 5.21 18.31 4.47 19.6L3.37 21.99L3.55 22.54L1.71 22.54L2.63 21.53L3.37 19.23C3.83 17.39 3.37 15.37 3.55 13.71C3.74 12.24 4.75 11.5 4.66 10.4C4.56 9.11 3.83 8.19 3.92 6.9C3.92 5.98 4.2 5.52 4.56 5.25ZM7.51 6.63C9.07 7.46 9.99 8.84 9.99 10.03C9.9 10.95 8.89 11.69 8.06 12.33L7.51 11.69C8.15 11.14 8.98 10.58 8.89 10.03C8.8 9.11 8.06 8.38 7.32 7.82Z", "stift": "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"};
+  // thumb down (Material Design Icons, Apache 2.0)
+  ICON.daumen = 'M19,15V3H23V15H19M15,3A2,2 0 0,1 17,5V15C17,15.55 16.78,16.05 16.41,16.41L9.83,23L8.77,21.94C8.5,21.67 8.33,21.3 8.33,20.88L8.36,20.57L9.31,16H3C1.89,16 1,15.1 1,14V12C1,11.74 1.05,11.5 1.14,11.27L4.16,4.22C4.46,3.5 5.17,3 6,3H15M15,5H5.97L3,12V14H11.78L10.65,19.32L15,14.97V5Z';
   const svg = (name, size, color) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="flex:none" aria-hidden="true"><path fill="${color || 'currentColor'}" d="${ICON[name]}"/></svg>`;
   const CSS = `
     #p6c-box { position: fixed; right: 14px; bottom: 14px; z-index: 2147483000; background: #1f1f23; color: #eee; font: 14px/1.35 system-ui, sans-serif;
@@ -509,12 +512,14 @@
       const parts = [];
       if (!s.known) parts.push(T('skript.unbekannt'));
       if (s.interessant) parts.push(T('skript.interessant'));
+      if (s.uninteressant) parts.push(T('skript.uninteressant'));
       if (s.besucht) parts.push(s.besucht_am ? T('status.besucht_am_datum', { datum: new Date(s.besucht_am).toLocaleDateString('de-DE') }) : T('status.besucht'));
       if (s.kommentar) parts.push('„' + s.kommentar + '“');
       kids.push(el('div', { class: 'p6c-stand', text: parts.join(' · ') }));
       kids.push(knopf('nutte', T('skript.interessant'), !!s.interessant, () => change({ interessant: !s.interessant })));
       kids.push(knopf('geld', T('skript.besucht_knopf'), !!s.besucht, visit));
       kids.push(knopf('stift', T('skript.kommentar'), !!s.kommentar, comment));
+      kids.push(knopf('daumen', T('skript.uninteressant'), !!s.uninteressant, () => change({ uninteressant: !s.uninteressant })));
     }
     box.replaceChildren(...kids);
   }

@@ -24,7 +24,8 @@ aller Seiten.
 ### Funktionen
 
 - Suchen als Untereinträge („Suche hinzufügen“), Umkreis und Abrufabstände je Seite
-- je Model ein Gerät (M0001 …) mit Sedcard, Bildern, Kontakten, Schaltern **Interessant** und **Besucht**, Datum des Besuchs
+- je Model ein Gerät (M0001 …) mit Sedcard, Bildern, Kontakten, Schaltern **Interessant**, **Besucht** und **Uninteressant**, Datum des Besuchs
+- die Auswahl (Suche) zeigt nur noch offene Models: interessante und besuchte haben eigene Listen, uninteressante erscheinen nirgends mehr (Filter „Auch uninteressante“ holt sie in die Suche zurück)
 - Filter mit Pflicht-Schloss je Kriterium, Vorlieben, Figur-Stufen (BMI/Konfektion)
 - Dashboard-Karte `custom:p6-companion-card` und Icons `p6:…` (werden von der Integration ausgeliefert, keine Ressource nötig)
 - Telegram-Menü (Befehl einstellbar, Standard `/p6`) mit Listen aus `menue.yaml`
@@ -42,7 +43,7 @@ erneuert sie selbst.
 
 `userscripts/p6-companion.user.js` (Tampermonkey, [installieren](https://raw.githubusercontent.com/Schimmelreiter/ha-p6-companion/main/userscripts/p6-companion.user.js)):
 auf Profilseiten von kaufmich, 6profis, kinky, ladies, erobella und eroNity ein Kasten mit **Interessant**, **Besucht …**
-(Datum und Notiz) und **Kommentar**; auf Haus-Seiten (erobella `/bordell/…`, ladies Bordelle/Laufhäuser, 6profis-Haus-Seiten)
+(Datum und Notiz), **Kommentar** und **Uninteressant**; auf Haus-Seiten (erobella `/bordell/…`, ladies Bordelle/Laufhäuser, 6profis-Haus-Seiten)
 „Als Suche aufnehmen/entfernen“; auf Suchseiten von ladies.de (neben „Suche speichern“) und erobella
 „In P6 Companion übernehmen“; 6profis-Suchergebnisse auch (links neben „Filter“), dort zeigt das Skript außerdem die Filter
 der Adresse als Chips (durchgestrichen: Bereiche ohne `…_auswahl=1`, die 6profis deshalb nicht auswertet). Mit 6profis' Knopf
@@ -108,7 +109,8 @@ The same woman on several sites (same phone number, same first name) is shown on
 ### Features
 
 - searches as sub-entries ("Add search"), radius and refresh intervals per site
-- one device per model (M0001 …) with profile data, photos, contacts, switches **Interessant** and **Besucht**, date of the visit
+- one device per model (M0001 …) with profile data, photos, contacts, switches **Interessant**, **Besucht** and **Uninteressant**, date of the visit
+- the selection (search) only shows open models: interesting and visited ones have their own lists, "Uninteressant" ones are shown nowhere (filter "Auch uninteressante" brings them back into the search)
 - filters with a "required" lock per criterion, preferences, body type levels (BMI/dress size)
 - dashboard card `custom:p6-companion-card` and icons `p6:…` (served by the integration, no resource needed)
 - Telegram menu (command configurable, default `/p6`) with lists from `menue.yaml`
@@ -125,7 +127,7 @@ HACS → Custom repositories → `https://github.com/Schimmelreiter/ha-p6-compan
 
 `userscripts/p6-companion.user.js` (Tampermonkey, [install](https://raw.githubusercontent.com/Schimmelreiter/ha-p6-companion/main/userscripts/p6-companion.user.js)):
 on profile pages of kaufmich, 6profis, kinky, ladies, erobella and eroNity a box with **Interessant**, **Besucht …**
-(date and note) and **Kommentar**; on house pages (erobella `/bordell/…`, ladies brothels, 6profis house sites)
+(date and note), **Kommentar** and **Uninteressant**; on house pages (erobella `/bordell/…`, ladies brothels, 6profis house sites)
 "add/remove as search"; on search pages of ladies.de (next to "Suche speichern") and erobella
 "In P6 Companion übernehmen" (take the search over); 6profis search results too (left of "Filter"), where the script
 also shows the filters of the address as chips (struck through: ranges without `…_auswahl=1`, which 6profis therefore ignores).

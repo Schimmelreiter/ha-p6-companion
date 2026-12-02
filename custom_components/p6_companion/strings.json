@@ -222,8 +222,11 @@
       "besucht": {
         "name": "Visited"
       },
-      "filter_nur_interessant": {
-        "name": "Only interesting"
+      "uninteressant": {
+        "name": "Not interested"
+      },
+      "filter_auch_uninteressant": {
+        "name": "Also not interested"
       },
       "filter_pflicht": {
         "name": "Mandatory: {kriterium}"

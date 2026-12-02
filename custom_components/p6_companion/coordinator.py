@@ -912,6 +912,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             "status": status,
             "tage_verbleibend": days,
             "interessant": rec.get("interessant", False),
+            "uninteressant": rec.get("uninteressant", False),
             "besucht": rec.get("besucht", False),
             "besucht_am": rec.get("besucht_am"),
             "text_besucht_am": self.maps.texte("status.besucht_am_datum", datum=rec["besucht_am"]) if rec.get("besucht_am") else "",
@@ -1109,8 +1110,9 @@ def _read_cached(path: Path) -> tuple[bytes, str] | None:
 
 
 def dauerhaft(rec: dict[str, Any]) -> bool:
-    """Kept permanently: marked "Interessant" or "Besucht", or with an own comment."""
-    return bool(rec.get("besucht") or rec.get("interessant") or rec.get("kommentar"))
+    """Kept permanently: marked "Interessant", "Besucht" or "Uninteressant" (so it does not come back as new),
+    or with an own comment."""
+    return bool(rec.get("besucht") or rec.get("interessant") or rec.get("uninteressant") or rec.get("kommentar"))
 
 
 IMAGE_TYPES = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}

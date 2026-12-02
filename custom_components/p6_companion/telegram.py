@@ -305,7 +305,7 @@ class Menue:
         today = dt_util.now().date()
         out = []
         for rec in self.c.models.values():
-            if not rec.get("listed") or rec.get("besucht"):
+            if not rec.get("listed") or rec.get("besucht") or rec.get("uninteressant"):
                 continue
             view = self.c.view(rec)
             if view.get("ausgeschlossen") or not ranking.erfuellt(view, cond):
@@ -319,13 +319,13 @@ class Menue:
         return [(v, m, c) for v, m, c, _ in out]
 
     def merkliste(self) -> list[dict[str, Any]]:
-        recs = [r for r in self.c.models.values() if r.get("interessant") and not r.get("besucht")]
+        recs = [r for r in self.c.models.values() if r.get("interessant") and not r.get("besucht") and not r.get("uninteressant")]
         views = [self.c.view(r) for r in recs]
         views.sort(key=lambda v: (v["status"] != "gelistet", v.get("distanz") is None, v.get("distanz") or 0))
         return views
 
     def besucht(self) -> list[dict[str, Any]]:
-        views = [self.c.view(r) for r in self.c.models.values() if r.get("besucht")]
+        views = [self.c.view(r) for r in self.c.models.values() if r.get("besucht") and not r.get("uninteressant")]
         views.sort(key=lambda v: v.get("besucht_am") or "", reverse=True)
         return views
 

@@ -5,12 +5,12 @@ answer is AES-256-GCM encrypted with the key from the fragment ({v: 1, iv, data}
 Companion. Requests (field "kind"):
 
   status       {urls: [...]}                         -> {results: {url: state}}
-  set          {url, name?, haus?, interessant?, besucht?, besucht_am?, kommentar?}  -> {result: state}
+  set          {url, name?, haus?, interessant?, besucht?, uninteressant?, besucht_am?, kommentar?}  -> {result: state}
   search       {url, name?, action: "add"|"remove"}  -> {result: state}
   texts_get    {}                                    -> {stand, texte, ersetzungen} (YAML text or null)
   texts_put    {texte?, ersetzungen?}                -> {stand}   (replaces the files, the old ones are kept)
 
-state = {known, uid, name, interessant, besucht, besucht_am, kommentar, search} (search: title of the search
+state = {known, uid, name, interessant, besucht, uninteressant, besucht_am, kommentar, search} (search: title of the search
 whose address this is, or null).
 """
 
@@ -130,7 +130,7 @@ def _state(coordinator: P6CompanionCoordinator, url: str) -> dict[str, Any]:
     out: dict[str, Any] = {"known": rec is not None, "search": search}
     if rec is not None:
         out.update(uid=rec["uid"], name=rec.get("name"), interessant=bool(rec.get("interessant")),
-                   besucht=bool(rec.get("besucht")), besucht_am=rec.get("besucht_am"), kommentar=rec.get("kommentar"),
+                   besucht=bool(rec.get("besucht")), uninteressant=bool(rec.get("uninteressant")), besucht_am=rec.get("besucht_am"), kommentar=rec.get("kommentar"),
                    listed=bool(rec.get("listed")))
     return out
 
@@ -157,23 +157,27 @@ def _date(value: Any) -> str | None:
 async def _set(coordinator: P6CompanionCoordinator, p: dict[str, Any]) -> dict[str, Any]:
     url = str(p.get("url") or "")
     state = _state(coordinator, url)
-    want_i, want_b = p.get("interessant"), p.get("besucht")
+    want_i, want_b, want_u = p.get("interessant"), p.get("besucht"), p.get("uninteressant")
     if not state["known"]:
-        if not (want_i or want_b or p.get("kommentar")):
+        if not (want_i or want_b or want_u or p.get("kommentar")):
             return state
         await coordinator.async_add_model(
             str(p.get("name") or "").strip() or url, url, (p.get("haus") or None),
             "besucht" if want_b else "interessant", _date(p.get("besucht_am")), p.get("kommentar") or None)
         state = _state(coordinator, url)
         uid = state["uid"]
-        if not want_i and want_b:
+        if not want_i and (want_b or want_u):
             await coordinator.async_set_flag(uid, "interessant", False)
+        if want_u:
+            await coordinator.async_set_flag(uid, "uninteressant", True)
         return _state(coordinator, url)
     uid = state["uid"]
     if want_i is not None:
         await coordinator.async_set_flag(uid, "interessant", bool(want_i))
     if want_b is not None:
         await coordinator.async_set_flag(uid, "besucht", bool(want_b))
+    if want_u is not None:
+        await coordinator.async_set_flag(uid, "uninteressant", bool(want_u))
     if want_b and p.get("besucht_am"):
         await coordinator.async_set_visit_date(uid, _date(p["besucht_am"]))
     if "kommentar" in p and p["kommentar"] is not None:

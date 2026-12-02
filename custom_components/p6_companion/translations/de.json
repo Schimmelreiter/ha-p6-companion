@@ -222,8 +222,11 @@
       "besucht": {
         "name": "Besucht"
       },
-      "filter_nur_interessant": {
-        "name": "Nur interessante"
+      "uninteressant": {
+        "name": "Uninteressant"
+      },
+      "filter_auch_uninteressant": {
+        "name": "Auch uninteressante"
       },
       "filter_pflicht": {
         "name": "Pflicht: {kriterium}"

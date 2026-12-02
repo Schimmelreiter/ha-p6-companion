@@ -50,6 +50,7 @@ tagebuch:
 # Userscript (Knöpfe und Hinweise)
 skript:
   interessant: "Interessant"
+  uninteressant: "Uninteressant"
   besucht_knopf: "Besucht …"
   kommentar: "Kommentar"
   unbekannt: "Noch nicht erfasst"

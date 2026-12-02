@@ -56,6 +56,13 @@ async def test_webhook(hass: HomeAssistant, hass_client_no_auth) -> None:
     assert (r["known"], r["besucht"], r["interessant"], r["besucht_am"], r["kommentar"]) == (True, True, False, "2026-11-30", "nett")
     ans = await _ask(client, entry, {"kind": "set", "url": URL.replace("https://www.", "http://"), "interessant": True})
     assert ans["result"]["interessant"] and ans["result"]["besucht"]
+    ans = await _ask(client, entry, {"kind": "set", "url": URL, "uninteressant": True})
+    assert ans["result"]["uninteressant"] and ans["result"]["interessant"]
+    await hass.async_block_till_done()
+    lists = [st.attributes["models"] for st in hass.states.async_all("sensor") if "models" in st.attributes]
+    assert lists == [[]] and not entry.runtime_data.selection  # shown nowhere
+    ans = await _ask(client, entry, {"kind": "set", "url": URL, "uninteressant": False})
+    assert not ans["result"]["uninteressant"]
     # a house as a search
     ans = await _ask(client, entry, {"kind": "search", "url": HOUSE, "name": "Haus am See", "action": "add"})
     await hass.async_block_till_done()

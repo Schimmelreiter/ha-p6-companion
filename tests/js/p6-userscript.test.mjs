@@ -70,6 +70,10 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   assert.match(box(d).textContent, /Noch nicht erfasst/);
   btn(d, 'Interessant').click(); await tick();
   assert.equal(store.p6c_local['https://ladies.de/sex-anzeigen/huren-hostessen/musterstadt-bella-22222222'].interessant, true);
+  btn(d, 'Uninteressant').click(); await tick();
+  assert.equal(store.p6c_local['https://ladies.de/sex-anzeigen/huren-hostessen/musterstadt-bella-22222222'].uninteressant, true);
+  assert.match(box(d).textContent, /Uninteressant/);
+  btn(d, 'Uninteressant').click(); await tick();
   btn(d, 'Besucht').click(); await tick();
   const dlg = d.getElementById('p6c-dlg');
   dlg.querySelector('input[type=date]').value = '2026-11-30';

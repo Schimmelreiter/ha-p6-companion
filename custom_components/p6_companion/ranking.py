@@ -198,7 +198,9 @@ def _sort_key(view: dict[str, Any], mode: str, today: date) -> tuple:
 def select(views: list[dict[str, Any]], f: dict[str, Any], today: date) -> list[Match]:
     count = int(f.get("karten") or 7)
     mode = f.get("sortierung") or "entfernung"
-    pool = [v for v in views if not f.get("nur_interessant") or v.get("interessant")]
+    # the search shows what is still open: no "Interessant" or "Besucht" (own pages), "Uninteressant" only on request
+    pool = [v for v in views if not v.get("interessant") and not v.get("besucht")
+            and (not v.get("uninteressant") or f.get("auch_uninteressant"))]
     exact, partial = [], []
     for v in pool:
         m, mandatory_ok = match(v, f)
