@@ -78,6 +78,8 @@ async def test_texts(hass: HomeAssistant, hass_client_no_auth) -> None:
         client = await hass_client_no_auth()
         ans = await _ask(client, entry, {"kind": "texts_get"})
         assert (ans["texte"], ans["ersetzungen"], ans["stand"]) == (None, None, 0)
+        assert "AV" in ans["schema"]["kategorien"] and "Körbchengröße" in ans["schema"]["felder"]
+        assert ans["schema"]["kinky"]["anal"] == ["AV", "AV bei mir"]
         await _ask(client, entry, {"kind": "texts_put", "texte": "status:\n  besucht: Erledigt\n"})
         assert entry.runtime_data.maps.texte("status.besucht") == "Erledigt"
         ans = await _ask(client, entry, {"kind": "texts_get"})

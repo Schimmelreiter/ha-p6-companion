@@ -231,6 +231,21 @@ def _texts_put(base: Path, p: dict[str, Any]) -> int:
     return int(max((base / n).stat().st_mtime for n in TEXT_FILES.values() if (base / n).is_file()) or 0)
 
 
+def schema(coordinator: P6CompanionCoordinator) -> dict[str, Any]:
+    """What the script needs to place page texts: categories (with other spellings), field labels and the
+    kinky.nl options in the 6profis scheme (shown label, lower case -> [category, entry])."""
+    from .schema import CATEGORY_ALIASES, CATEGORY_ORDER, FIELDS
+
+    maps = coordinator.maps
+    kinky: dict[str, list[str]] = {}
+    for label, key in list(getattr(maps, "kk_label_key", {}).items()) + [(k, k) for k in maps.kk_options]:
+        target = maps.kk_options.get(key)
+        if target:
+            kinky[str(label).lower()] = [str(target[0]), str(target[1])]
+    return {"kategorien": list(CATEGORY_ORDER), "kategorie_alias": dict(CATEGORY_ALIASES),
+            "felder": [label for label, _ in FIELDS.values()], "kinky": kinky}
+
+
 # ------------------------------------------------------------------ webhook
 def async_register(hass: HomeAssistant, entry: P6CompanionConfigEntry) -> None:
     webhook.async_register(hass, DOMAIN, "P6 Companion", entry.data[CONF_WEBHOOK_ID], _handle,
@@ -271,6 +286,7 @@ async def _handle(hass: HomeAssistant, webhook_id: str, request: web.Request) ->
             ans = {"result": _search(hass, entry, p)}
         elif kind == "texts_get":
             ans = await hass.async_add_executor_job(_texts_get, coordinator.maps.base)
+            ans["schema"] = schema(coordinator)
         elif kind == "texts_put":
             stand = await hass.async_add_executor_job(_texts_put, coordinator.maps.base, p)
             await coordinator.async_reload_mappings()

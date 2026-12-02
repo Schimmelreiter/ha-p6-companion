@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.1.0
+// @version      1.2.0
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -9,6 +9,10 @@
 // @match        https://www.kaufmich.com/p/*
 // @match        https://kaufmich.com/p/*
 // @match        https://*.6profis.de/*
+// @match        https://beisara.de/*
+// @match        https://*.beisara.de/*
+// @match        https://ac-erotica.de/*
+// @match        https://*.ac-erotica.de/*
 // @match        https://www.kinky.nl/*
 // @match        https://kinky.nl/*
 // @match        https://www.ladies.de/sex-anzeigen/*
@@ -31,7 +35,7 @@
 (() => {
   'use strict';
   if (window.top !== window) return;
-  const VER = '1.1.0';
+  const VER = '1.2.0';
   const gm = (k, d) => { try { const v = GM_getValue(k); return v === undefined ? d : v; } catch (e) { return d; } };
   const gs = (k, v) => { try { GM_setValue(k, v); } catch (e) { /* ignore */ } };
 
@@ -71,68 +75,142 @@
   const T = (k, kw = {}) => (TEXTS[k] || DEFAULT_TEXTS[k] || k).replace(/\{(\w+)\}/g, (m, n) => (n in kw ? kw[n] : m));
 
   // ------------------------------------------------------------------ replacements on the page (ersetzungen.yaml)
-  // Like in Home Assistant: whole names only (a text that is exactly a field, value, category or entry; also the
-  // parts of a comma list), "streichen" hides entries, "kategorien_ausblenden" / "kategorien_nur_wenn" hide blocks.
+  // Rules as in Home Assistant, applied by context like the old page script:
+  //  - Vorlieben blocks: a heading that is a known category, followed by its entries (<h4>…</h4><ul><li>…, or
+  //    <b>Kategorie</b><span>…</span>…, or ladies .column-group). Heading -> kategorien, entries -> eintraege,
+  //    "streichen" hides entries, "kategorien_ausblenden" / "kategorien_nur_wenn" / all entries struck hide the block.
+  //  - sedcard field labels (also other spellings like "BH", with or without ":") -> felder; the value right
+  //    next to the label -> werte (also the parts of a comma list).
+  //  - kinky.nl options: shown label -> [category, entry] from Home Assistant, shown as "entry (category)".
+  // Nothing is touched while Google Translate works on the page. Field names are never hidden.
+  const CATS = ['Französisch', 'Stellungen', 'Kleidung', 'Massage', 'AV', 'Sekt und Kaviar', 'SM', 'Escort',
+    'Zärtlichkeiten', 'Cumshot', 'Zielgruppe', 'Sonstiges', 'Online', 'Tabus', 'Sonstiges (nicht zugeordnet)'];
+  const CAT_ALIAS = { franzoesisch: 'Französisch', anal: 'AV', sektundkaviar: 'Sekt und Kaviar', 'sekt & kaviar': 'Sekt und Kaviar', zaertlichkeiten: 'Zärtlichkeiten' };
+  const FIELD_ALIAS = { bh: 'Körbchengröße', 'körbchen': 'Körbchengröße', 'körbchengröße': 'Körbchengröße', cupmaat: 'Körbchengröße',
+    herkunft: 'Herkunftsland', 'nationalität': 'Herkunftsland', 'konfektionsgröße': 'Konfektion', 'körperbehaarung': 'Körperbehaarung' };
+  const FIELDS = ['Alter', 'Geschlecht', 'Körbchengröße', 'Konfektion', 'Größe', 'Gewicht', 'Figur', 'Hauttyp', 'Haarfarbe',
+    'Haarlänge', 'Tattoos', 'Piercings', 'Intimrasur', 'Brüste', 'Körperbehaarung', 'Geschlechtsidentität', 'Herkunftsland',
+    'Sprachen', 'Temperament', 'Orientierung', 'Raucher', 'Empfang', 'Kategorie'];
   let REPL = null;
+  const norm = (t) => String(t || '').replace(/[\s ]+/g, ' ').trim();
+  const lc = (t) => norm(t).toLowerCase();
   function loadReplacements() {
     const t = gm('p6c_texts', null);
     REPL = null;
     if (!t || !t.ersetzungen) return;
     let d;
     try { d = jsyaml.load(t.ersetzungen) || {}; } catch (e) { return; }
-    const low = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [String(k).toLowerCase(), String(v)]));
+    const low = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [lc(k), String(v)]));
+    const sch = t.schema || {};
+    const cats = new Map([...CATS, ...(sch.kategorien || [])].map((c) => [lc(c), c]));
+    for (const [a, c] of Object.entries({ ...CAT_ALIAS, ...(sch.kategorie_alias || {}) })) cats.set(lc(a), c);
+    const fields = new Map([...FIELDS, ...(sch.felder || [])].map((f) => [lc(f), f]));
+    for (const [a, f] of Object.entries(FIELD_ALIAS)) fields.set(a, f);
     REPL = {
-      map: { ...low(d.felder), ...low(d.werte), ...low(d.kategorien), ...low(d.eintraege) },
-      streichen: (d.streichen || []).map((x) => String(x).toLowerCase()),
-      aus: new Set((d.kategorien_ausblenden || []).map((x) => String(x).toLowerCase())),
-      nurWenn: low(d.kategorien_nur_wenn),
+      felder: low(d.felder), werte: low(d.werte), kategorien: low(d.kategorien), eintraege: low(d.eintraege),
+      streichen: (d.streichen || []).map(lc), aus: new Set((d.kategorien_ausblenden || []).map(lc)),
+      nurWenn: low(d.kategorien_nur_wenn), cats, fields, kinky: sch.kinky || {},
     };
   }
-  const struck = (t) => REPL.streichen.some((r) => (r.endsWith('*') ? t.startsWith(r.slice(0, -1)) : t === r));
-  const SKIP = 'script,style,textarea,input,select,option,noscript,#p6c-box,#p6c-dlg,#p6c-toast';
-  const ORIG = new WeakMap(); // text node -> original text (to apply a newer table again)
-  function block(el) {
-    // the box of a category: the nearest ancestor that also holds its entries
-    let b = el;
-    for (let i = 0; i < 5 && b.parentElement && b.parentElement !== document.body; i++) {
-      b = b.parentElement;
-      if (b.querySelector('li, .attribute-item, dd, td') && b.textContent.trim().length > el.textContent.trim().length) return b;
-    }
-    return el;
-  }
-  function replaceIn(root) {
-    if (!REPL || !root) return;
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const struck = (t) => REPL.streichen.some((r) => (r.endsWith('*') ? lc(t).startsWith(r.slice(0, -1).trim()) : lc(t) === r));
+  const catOf = (t) => (REPL.cats.get(lc(t)) || null);
+  const SKIP = '.notranslate, .skiptranslate, [translate="no"], script, style, textarea, select, option, input, #p6c-box, #p6c-dlg, #p6c-toast';
+  const translated = () => /translated-(ltr|rtl)/.test(document.documentElement.className);
+  const origOf = (el) => (el.dataset.p6cOrig != null ? el.dataset.p6cOrig : norm(el.textContent));
+  function setText(el, text) {
+    // keep the original once, write into the text nodes only (no markup changes)
+    if (el.dataset.p6cOrig == null) el.dataset.p6cOrig = norm(el.textContent);
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const nodes = [];
-    for (let n = w.nextNode(); n; n = w.nextNode()) {
-      const p = n.parentElement;
-      if (p && !p.closest(SKIP) && n.nodeValue.trim()) nodes.push(n);
+    while (tw.nextNode()) if (tw.currentNode.nodeValue.trim()) nodes.push(tw.currentNode);
+    if (!nodes.length) return;
+    const lead = nodes[0].nodeValue.match(/^\s*/)[0];
+    const trail = nodes[nodes.length - 1].nodeValue.match(/\s*$/)[0];
+    nodes.forEach((n, i) => { const v = i === 0 ? lead + text + (nodes.length === 1 ? trail : '') : (i === nodes.length - 1 ? trail : ''); if (n.nodeValue !== v) n.nodeValue = v; });
+  }
+  const hide = (el) => { if (el) el.classList.add('p6c-aus'); };
+
+  function blocks(root) {
+    const out = [];
+    for (const head of root.querySelectorAll('h2, h3, h4, h5, h6, b, strong, dt, .attribute-heading')) {
+      if (head.dataset.p6cBlock || head.children.length > 1 || head.closest(SKIP)) continue;
+      const text = origOf(head);
+      if (text.length > 40) continue;
+      const cat = catOf(text);
+      if (!cat) continue;
+      let items = [];
+      const next = (head.closest('.attribute-heading') || head).nextElementSibling;
+      const group = head.closest('.column-group');
+      if (group) items = [...group.querySelectorAll('.attribute-item')];
+      else if (next && /^(UL|OL)$/.test(next.tagName)) items = [...next.querySelectorAll('li')];
+      else {
+        for (let s = next; s && /^(SPAN|I|EM|A|LI)$/.test(s.tagName); s = s.nextElementSibling) items.push(s);
+      }
+      if (!items.length) continue;
+      out.push({ head, cat, items, box: group || (next && /^(UL|OL)$/.test(next.tagName) && head.parentElement && head.parentElement.children.length <= 3 ? head.parentElement : null) });
     }
-    for (const n of nodes) {
-      const orig = ORIG.has(n) ? ORIG.get(n) : n.nodeValue;
-      const t = orig.trim();
-      const key = t.toLowerCase();
-      const p = n.parentElement;
-      const whole = p && p.textContent.trim().toLowerCase() === key;
-      if (whole && /^(H[1-6]|STRONG|B|DT|TH)$/.test(p.tagName) || (whole && p.matches('.attribute-heading *, .attribute-heading'))) {
-        if (REPL.aus.has(key)) { block(p).style.display = 'none'; continue; }
-        const need = REPL.nurWenn[key];
-        if (need && !block(p).textContent.toLowerCase().includes(need.toLowerCase())) { block(p).style.display = 'none'; continue; }
-      }
-      if (whole && struck(key) && /^(LI|SPAN|DD|TD|P|DIV)$/.test(p.tagName)) { p.style.display = 'none'; continue; }
-      let neu = null;
-      if (REPL.map[key] != null) neu = orig.replace(t, REPL.map[key]);
-      else if (t.includes(', ')) {
-        const parts = t.split(', ');
-        if (parts.some((x) => REPL.map[x.toLowerCase()] != null)) {
-          neu = orig.replace(t, parts.filter((x) => !struck(x.toLowerCase())).map((x) => REPL.map[x.toLowerCase()] ?? x).join(', '));
-        }
-      }
-      if (neu != null && neu !== n.nodeValue) {
-        if (!ORIG.has(n)) ORIG.set(n, orig);
-        n.nodeValue = neu;
+    return out;
+  }
+  function applyBlock(b) {
+    b.head.dataset.p6cBlock = '1';
+    const key = lc(b.cat);
+    const names = b.items.map((el) => origOf(el));
+    const need = REPL.nurWenn[key];
+    const all = REPL.aus.has(key) || (need && !names.some((n) => lc(n) === lc(need)));
+    let shown = 0;
+    b.items.forEach((el, i) => {
+      el.dataset.p6cItem = '1';
+      if (all || struck(names[i])) { hide(el); return; }
+      shown++;
+      const r = REPL.eintraege[lc(names[i])];
+      if (r != null && norm(el.textContent) !== r) setText(el, r);
+    });
+    if (all || !shown) { hide(b.box || b.head); hide(b.head); b.items.forEach(hide); return; }
+    const rc = REPL.kategorien[key];
+    if (rc != null && norm(b.head.textContent) !== rc) setText(b.head, rc);
+  }
+  function applyFields(root) {
+    for (const el of root.querySelectorAll('span, b, strong, td, th, dt, label, p, div')) {
+      if (el.dataset.p6cField || el.children.length || el.closest(SKIP) || el.closest('[data-p6c-item], [data-p6c-block]')) continue;
+      const text = origOf(el);
+      if (!text || text.length > 40) continue;
+      const colon = /:\s*$/.test(text);
+      const canon = REPL.fields.get(lc(text.replace(/\s*:\s*$/, '')));
+      if (!canon) continue;
+      el.dataset.p6cField = canon;
+      const r = REPL.felder[lc(canon)];
+      if (r != null) setText(el, r + (colon ? ':' : ''));
+      const val = el.nextElementSibling;
+      if (val && !val.children.length && !val.closest(SKIP)) {
+        const v = origOf(val);
+        const parts = v.split(', ');
+        const neu = parts.map((x) => REPL.werte[lc(x)] ?? x).join(', ');
+        if (neu !== v) setText(val, neu);
       }
     }
+  }
+  function applyKinky(root) {
+    if (!/kinky\.nl$/.test(location.hostname)) return;
+    for (const el of root.querySelectorAll('.mogelijkheden b.service_value, #sex-options p, .ad-sex-options p, .contact-options li')) {
+      if (el.dataset.p6cItem) continue;
+      el.dataset.p6cItem = '1';
+      const t = REPL.kinky[lc(origOf(el))];
+      if (!t) continue;
+      const [cat, item] = t;
+      if (REPL.aus.has(lc(cat)) || struck(item)) { hide(el.closest('div') || el); continue; }
+      setText(el, `${REPL.eintraege[lc(item)] ?? item} (${REPL.kategorien[lc(cat)] ?? cat})`);
+    }
+  }
+  let replBusy = false;
+  function replaceIn(root) {
+    if (!REPL || !root || replBusy || translated()) return;
+    replBusy = true;
+    try {
+      if (!document.getElementById('p6c-aus-css')) (document.head || document.documentElement).append(Object.assign(document.createElement('style'), { id: 'p6c-aus-css', textContent: '.p6c-aus{display:none!important}' }));
+      blocks(root).forEach(applyBlock);
+      applyFields(root);
+      applyKinky(root);
+    } finally { replBusy = false; }
   }
   let replTimer = 0;
   let replWatching = false;
@@ -140,7 +218,7 @@
     if (!document.body || replWatching) return;
     replWatching = true;
     replaceIn(document.body);
-    new MutationObserver(() => { clearTimeout(replTimer); replTimer = setTimeout(() => replaceIn(document.body), 250); })
+    new MutationObserver(() => { clearTimeout(replTimer); replTimer = setTimeout(() => replaceIn(document.body), 200); })
       .observe(document.body, { childList: true, subtree: true });
   }
 
@@ -178,15 +256,16 @@
     const last = gm('p6c_texts_check', 0);
     if (!force && Date.now() - last < 10 * 60000) return;
     gs('p6c_texts_check', Date.now());
-    const local = gm('p6c_texts', null);
+    let local = gm('p6c_texts', null);
     const remote = await ha({ kind: 'texts_get' });
     if (!remote) return;
+    if (remote.schema && local) { local = { ...local, schema: remote.schema }; gs('p6c_texts', local); }
     const remoteAt = (remote.stand || 0) * 1000;
     if (local && local.pending && local.stand > remoteAt) {
       const r = await ha({ kind: 'texts_put', texte: local.texte, ersetzungen: local.ersetzungen });
       gs('p6c_texts', { ...local, pending: false, stand: (r.stand || 0) * 1000 || local.stand, quelle: 'ha' });
     } else if ((remote.texte || remote.ersetzungen) && (!local || remoteAt > (local.stand || 0))) {
-      gs('p6c_texts', { texte: remote.texte, ersetzungen: remote.ersetzungen, stand: remoteAt, quelle: 'ha' });
+      gs('p6c_texts', { texte: remote.texte, ersetzungen: remote.ersetzungen, stand: remoteAt, quelle: 'ha', schema: remote.schema || null });
     }
     loadTexts();
   }
@@ -226,6 +305,7 @@
       if (H !== '6profis.de' && (P === '/' || P === '')) return { type: 'haus' };
       return null;
     }
+    if (H === 'beisara.de' || H === 'ac-erotica.de') return (P === '/' || P === '' || P === '/index.html') ? { type: 'haus' } : null;
     if (H === 'kinky.nl') return /\/advertenties\/|\/\d{4,}/.test(P) ? { type: 'profil' } : null;
     if (H === 'ladies.de') {
       const m = /^\/sex-anzeigen\/([a-z0-9-]+)\/[a-z0-9-]+-\d{5,}/.exec(P);

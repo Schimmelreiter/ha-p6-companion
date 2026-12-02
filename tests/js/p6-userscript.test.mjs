@@ -155,34 +155,41 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   console.log('ok no badge on lists');
 }
 
-// 7) replacements on the page (6profis structure): whole names, comma lists, struck entries, hidden categories
+// 7) replacements on the page, by context (invented words only)
 {
   const ERS = [
-    'felder:', '  Haarfarbe: Fellfarbe', 'werte:', '  komplett rasiert: blank', '  englisch: Englisch (gut)',
-    'kategorien:', '  Stellungen: Positionen', 'eintraege:', '  Spanisch: Position S', '  Nylon & Strapse: Strümpfe',
-    'streichen:', '  - Rentner*', 'kategorien_ausblenden:', '  - Zielgruppe', 'kategorien_nur_wenn:', '  Anal: AV',
+    'felder:', '  Haarfarbe: Feld H', '  Körbchengröße: Feld K', 'werte:', '  komplett rasiert: Wert R', '  englisch: Wert E',
+    'kategorien:', '  Französisch: Kategorie F', '  Stellungen: Kategorie S', 'eintraege:', '  Französisch: Eintrag F', '  Spanisch: Eintrag S',
+    'streichen:', '  - Rentner*', '  - Intimrasur', '  - 69', 'kategorien_ausblenden:', '  - Zielgruppe', 'kategorien_nur_wenn:', '  AV: AV bei mir',
   ].join('\n');
   const html = `<html><head><title>x</title></head><body>
     <div class="info"><span>Haarfarbe</span><span>blond</span></div>
+    <div class="info"><span>BH</span><span>80 B</span></div>
     <div class="info"><span>Intimrasur</span><span>komplett rasiert</span></div>
     <div class="info"><span>Sprachen</span><span>Deutsch, Englisch</span></div>
+    <article class="svc"><div class="info-border"><h4>
+        Französisch
+      </h4><ul><li>Französisch</li></ul></div></article>
     <article class="svc"><div class="info-border"><h4>Stellungen</h4><ul><li>69</li><li>Spanisch</li></ul></div></article>
-    <article class="svc"><div class="info-border"><h4>Kleidung</h4><ul><li>Nylon &amp; Strapse</li></ul></div></article>
     <article class="svc"><div class="info-border"><h4>Zielgruppe</h4><ul><li>Herren</li></ul></div></article>
     <article class="svc"><div class="info-border"><h4>Anal</h4><ul><li>A-Massage</li></ul></div></article>
-    <article class="svc"><div class="info-border"><h4>Sonstiges</h4><ul><li>GV</li><li>Rentnerservice</li></ul></div></article>
+    <article class="svc"><div class="info-border"><h4>Sonstiges</h4><ul><li>GV</li><li>Intimrasur</li><li>Rentnerservice</li></ul></div></article>
     <p>Spanisch ist hier nur ein Wort im Satz.</p></body></html>`;
   const URL = 'https://model-marlene-115709.6profis.de/';
-  const { d, w } = await page(URL, html, { store: { p6c_texts: { texte: null, ersetzungen: ERS, stand: 1 } } });
-  const txt = (sel) => [...d.querySelectorAll(sel)].filter((e) => e.style.display !== 'none' && !e.closest('[style*="none"]')).map((e) => e.textContent.trim());
-  assert.deepEqual(txt('.info span'), ['Fellfarbe', 'blond', 'Intimrasur', 'blank', 'Sprachen', 'Deutsch, Englisch (gut)']);
-  assert.deepEqual(txt('h4'), ['Positionen', 'Kleidung', 'Sonstiges'], 'Zielgruppe hidden, Anal without AV hidden');
-  assert.deepEqual(txt('li'), ['69', 'Position S', 'Strümpfe', 'GV'], 'struck Rentner*');
-  assert.match(d.querySelector('p').textContent, /^Spanisch ist hier/, 'parts of sentences stay');
-  // content added later is replaced too
-  const li = d.createElement('li'); li.textContent = 'Spanisch'; d.querySelector('ul').append(li);
+  const { d } = await page(URL, html, { store: { p6c_texts: { texte: null, ersetzungen: ERS, stand: 1 } } });
+  const vis = (e) => !e.closest('.p6c-aus');
+  const txt = (sel) => [...d.querySelectorAll(sel)].filter(vis).map((e) => e.textContent.trim());
+  assert.deepEqual(txt('.info span'), ['Feld H', 'blond', 'Feld K', '80 B', 'Intimrasur', 'Wert R', 'Sprachen', 'Deutsch, Wert E'],
+    'field label Intimrasur stays although an entry of that name is struck');
+  assert.deepEqual(txt('h4'), ['Kategorie F', 'Kategorie S', 'Sonstiges'], 'Zielgruppe hidden, Anal (= AV) without "AV bei mir" hidden');
+  assert.deepEqual(txt('li'), ['Eintrag F', 'Eintrag S', 'GV'], 'same name: category vs entry by context; struck 69, Intimrasur, Rentner*');
+  assert.match(d.querySelector('p').textContent, /^Spanisch ist hier/, 'sentences stay');
+  const li = d.createElement('li'); li.textContent = 'Spanisch';
+  const ul = d.createElement('ul'); ul.append(li);
+  const h4 = d.createElement('h4'); h4.textContent = 'Stellungen';
+  const div = d.createElement('div'); div.append(h4, ul); d.body.append(div);
   await new Promise((r) => setTimeout(r, 400));
-  assert.equal(li.textContent, 'Position S');
+  assert.equal(li.textContent, 'Eintrag S', 'content added later');
   assert.ok(box(d), 'badge on the 6profis model homepage');
   console.log('ok replacements');
 }
