@@ -154,3 +154,35 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   assert.equal(box(d), null);
   console.log('ok no badge on lists');
 }
+
+// 7) replacements on the page (6profis structure): whole names, comma lists, struck entries, hidden categories
+{
+  const ERS = [
+    'felder:', '  Haarfarbe: Fellfarbe', 'werte:', '  komplett rasiert: blank', '  englisch: Englisch (gut)',
+    'kategorien:', '  Stellungen: Positionen', 'eintraege:', '  Spanisch: Position S', '  Nylon & Strapse: Strümpfe',
+    'streichen:', '  - Rentner*', 'kategorien_ausblenden:', '  - Zielgruppe', 'kategorien_nur_wenn:', '  Anal: AV',
+  ].join('\n');
+  const html = `<html><head><title>x</title></head><body>
+    <div class="info"><span>Haarfarbe</span><span>blond</span></div>
+    <div class="info"><span>Intimrasur</span><span>komplett rasiert</span></div>
+    <div class="info"><span>Sprachen</span><span>Deutsch, Englisch</span></div>
+    <article class="svc"><div class="info-border"><h4>Stellungen</h4><ul><li>69</li><li>Spanisch</li></ul></div></article>
+    <article class="svc"><div class="info-border"><h4>Kleidung</h4><ul><li>Nylon &amp; Strapse</li></ul></div></article>
+    <article class="svc"><div class="info-border"><h4>Zielgruppe</h4><ul><li>Herren</li></ul></div></article>
+    <article class="svc"><div class="info-border"><h4>Anal</h4><ul><li>A-Massage</li></ul></div></article>
+    <article class="svc"><div class="info-border"><h4>Sonstiges</h4><ul><li>GV</li><li>Rentnerservice</li></ul></div></article>
+    <p>Spanisch ist hier nur ein Wort im Satz.</p></body></html>`;
+  const URL = 'https://model-marlene-115709.6profis.de/';
+  const { d, w } = await page(URL, html, { store: { p6c_texts: { texte: null, ersetzungen: ERS, stand: 1 } } });
+  const txt = (sel) => [...d.querySelectorAll(sel)].filter((e) => e.style.display !== 'none' && !e.closest('[style*="none"]')).map((e) => e.textContent.trim());
+  assert.deepEqual(txt('.info span'), ['Fellfarbe', 'blond', 'Intimrasur', 'blank', 'Sprachen', 'Deutsch, Englisch (gut)']);
+  assert.deepEqual(txt('h4'), ['Positionen', 'Kleidung', 'Sonstiges'], 'Zielgruppe hidden, Anal without AV hidden');
+  assert.deepEqual(txt('li'), ['69', 'Position S', 'Strümpfe', 'GV'], 'struck Rentner*');
+  assert.match(d.querySelector('p').textContent, /^Spanisch ist hier/, 'parts of sentences stay');
+  // content added later is replaced too
+  const li = d.createElement('li'); li.textContent = 'Spanisch'; d.querySelector('ul').append(li);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(li.textContent, 'Position S');
+  assert.ok(box(d), 'badge on the 6profis model homepage');
+  console.log('ok replacements');
+}

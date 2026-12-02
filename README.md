@@ -49,6 +49,8 @@ auf Profilseiten von kaufmich, 6profis, kinky, ladies, erobella und eroNity ein 
   Alles geht verschlüsselt an die Integration; Texte (`texte.yaml`) und Ersetzungen kommen von dort.
 - Ohne Home Assistant: die Markierungen bleiben im Browser; Texte und Ersetzungen lädt man über das Tampermonkey-Menü.
   Die zuletzt geladenen gelten: eine im Skript geladene Datei geht auch an Home Assistant (die alte Datei bleibt als `.sik`).
+- Die Ersetzungen gelten auch auf den Seiten selbst (ganze Namen von Feldern, Werten, Kategorien und Einträgen;
+  gestrichene Einträge und ausgeblendete Kategorien verschwinden).
 - eroNity: der Kasten steht unter dem Fickliste-Kasten des Swinger Companion; von P6 markierte Profile sind dort im
   Opa-Schutz geschützt (Grund „P6“), und beim Markieren in einer Liste fragt das jeweils andere Skript, ob die Person
   aus seiner Liste soll.
@@ -124,6 +126,8 @@ on profile pages of kaufmich, 6profis, kinky, ladies, erobella and eroNity a box
   Everything goes encrypted to the integration; texts (`texte.yaml`) and replacements come from there.
 - Without Home Assistant: the marks stay in the browser; texts and replacements are loaded through the Tampermonkey menu.
   The last loaded ones win: a file loaded in the script is also passed to Home Assistant (the old file is kept as `.sik`).
+- The replacements also apply on the pages themselves (whole names of fields, values, categories and entries;
+  struck entries and hidden categories disappear).
 - eroNity: the box sits below the Fickliste box of the Swinger Companion; profiles marked in P6 are protected there by the
   Opa-Schutz (reason "P6"), and when a person is marked in one list the other script asks whether to take her off its list.
 

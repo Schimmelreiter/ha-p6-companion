@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.0.0
+// @version      1.1.0
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
+// @icon         data:image/png;base64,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
 // @match        https://www.kaufmich.com/p/*
 // @match        https://kaufmich.com/p/*
 // @match        https://*.6profis.de/*
@@ -30,7 +31,7 @@
 (() => {
   'use strict';
   if (window.top !== window) return;
-  const VER = '1.0.0';
+  const VER = '1.1.0';
   const gm = (k, d) => { try { const v = GM_getValue(k); return v === undefined ? d : v; } catch (e) { return d; } };
   const gs = (k, v) => { try { GM_setValue(k, v); } catch (e) { /* ignore */ } };
 
@@ -65,8 +66,83 @@
     const t = gm('p6c_texts', null);
     TEXTS = { ...DEFAULT_TEXTS };
     if (t && t.texte) { try { Object.assign(TEXTS, flat(jsyaml.load(t.texte))); } catch (e) { /* keep defaults */ } }
+    if (typeof loadReplacements === 'function') { loadReplacements(); if (document.body) replaceIn(document.body); }
   }
   const T = (k, kw = {}) => (TEXTS[k] || DEFAULT_TEXTS[k] || k).replace(/\{(\w+)\}/g, (m, n) => (n in kw ? kw[n] : m));
+
+  // ------------------------------------------------------------------ replacements on the page (ersetzungen.yaml)
+  // Like in Home Assistant: whole names only (a text that is exactly a field, value, category or entry; also the
+  // parts of a comma list), "streichen" hides entries, "kategorien_ausblenden" / "kategorien_nur_wenn" hide blocks.
+  let REPL = null;
+  function loadReplacements() {
+    const t = gm('p6c_texts', null);
+    REPL = null;
+    if (!t || !t.ersetzungen) return;
+    let d;
+    try { d = jsyaml.load(t.ersetzungen) || {}; } catch (e) { return; }
+    const low = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [String(k).toLowerCase(), String(v)]));
+    REPL = {
+      map: { ...low(d.felder), ...low(d.werte), ...low(d.kategorien), ...low(d.eintraege) },
+      streichen: (d.streichen || []).map((x) => String(x).toLowerCase()),
+      aus: new Set((d.kategorien_ausblenden || []).map((x) => String(x).toLowerCase())),
+      nurWenn: low(d.kategorien_nur_wenn),
+    };
+  }
+  const struck = (t) => REPL.streichen.some((r) => (r.endsWith('*') ? t.startsWith(r.slice(0, -1)) : t === r));
+  const SKIP = 'script,style,textarea,input,select,option,noscript,#p6c-box,#p6c-dlg,#p6c-toast';
+  const ORIG = new WeakMap(); // text node -> original text (to apply a newer table again)
+  function block(el) {
+    // the box of a category: the nearest ancestor that also holds its entries
+    let b = el;
+    for (let i = 0; i < 5 && b.parentElement && b.parentElement !== document.body; i++) {
+      b = b.parentElement;
+      if (b.querySelector('li, .attribute-item, dd, td') && b.textContent.trim().length > el.textContent.trim().length) return b;
+    }
+    return el;
+  }
+  function replaceIn(root) {
+    if (!REPL || !root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const p = n.parentElement;
+      if (p && !p.closest(SKIP) && n.nodeValue.trim()) nodes.push(n);
+    }
+    for (const n of nodes) {
+      const orig = ORIG.has(n) ? ORIG.get(n) : n.nodeValue;
+      const t = orig.trim();
+      const key = t.toLowerCase();
+      const p = n.parentElement;
+      const whole = p && p.textContent.trim().toLowerCase() === key;
+      if (whole && /^(H[1-6]|STRONG|B|DT|TH)$/.test(p.tagName) || (whole && p.matches('.attribute-heading *, .attribute-heading'))) {
+        if (REPL.aus.has(key)) { block(p).style.display = 'none'; continue; }
+        const need = REPL.nurWenn[key];
+        if (need && !block(p).textContent.toLowerCase().includes(need.toLowerCase())) { block(p).style.display = 'none'; continue; }
+      }
+      if (whole && struck(key) && /^(LI|SPAN|DD|TD|P|DIV)$/.test(p.tagName)) { p.style.display = 'none'; continue; }
+      let neu = null;
+      if (REPL.map[key] != null) neu = orig.replace(t, REPL.map[key]);
+      else if (t.includes(', ')) {
+        const parts = t.split(', ');
+        if (parts.some((x) => REPL.map[x.toLowerCase()] != null)) {
+          neu = orig.replace(t, parts.filter((x) => !struck(x.toLowerCase())).map((x) => REPL.map[x.toLowerCase()] ?? x).join(', '));
+        }
+      }
+      if (neu != null && neu !== n.nodeValue) {
+        if (!ORIG.has(n)) ORIG.set(n, orig);
+        n.nodeValue = neu;
+      }
+    }
+  }
+  let replTimer = 0;
+  let replWatching = false;
+  function watchReplacements() {
+    if (!document.body || replWatching) return;
+    replWatching = true;
+    replaceIn(document.body);
+    new MutationObserver(() => { clearTimeout(replTimer); replTimer = setTimeout(() => replaceIn(document.body), 250); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
 
   // ------------------------------------------------------------------ Home Assistant (encrypted webhook, like the Swinger Companion)
   const haAddress = (v) => {
@@ -362,7 +438,8 @@
   // ------------------------------------------------------------------ start
   async function start() {
     loadTexts();
-    if (!INFO) return;
+    watchReplacements();
+    if (!INFO) { syncTexts().catch(() => {}); return; }
     URL_ = pageUrl();
     NAME = pageName(INFO);
     syncTexts().catch(() => {}).then(render);
@@ -391,6 +468,6 @@
         if (confirm(`${NAME} ist jetzt auf der Fickliste. Aus den P6-Listen (Interessant/Besucht) nehmen?`)) await change({ interessant: false, besucht: false });
       });
     }
-    start();
   }
+  start();
 })();
