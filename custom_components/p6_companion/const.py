@@ -39,7 +39,7 @@ DEFAULTS = {
     "refresh_kinky": 24,
     "refresh_ladies": 24,
     "refresh_erobella": 24,
-    "refresh_eronity": 24,  # nothing is loaded: the data comes from the search
+    "refresh_eronity": 24,  # profiles and galleries of commercial members (2.12)
     OPT_GRACE: 3,  # days
     OPT_FLARESOLVERR: "",
     OPT_HIDDEN_FIELDS: [],
@@ -53,8 +53,8 @@ DEFAULTS = {
     OPT_USER_AGENT: "",
 }
 
-# every model of these sites is a "Hure" (kaufmich: activities from the profile)
-DEFAULT_KATEGORIE = {"6profis": ["Hure"], "kinky": ["Hure"], "ladies": ["Hure"], "erobella": ["Hure"], "eronity": ["Hure"]}
+# every model of these sites is a "Hure", eroNity a "Hobbyhure" like on kaufmich (kaufmich: activities from the profile)
+DEFAULT_KATEGORIE = {"6profis": ["Hure"], "kinky": ["Hure"], "ladies": ["Hure"], "erobella": ["Hure"], "eronity": ["Hobbyhure"]}
 DEFAULT_MAX_KM = 50
 
 SITES = ("6profis", "kaufmich", "kinky", "ladies", "erobella", "eronity")

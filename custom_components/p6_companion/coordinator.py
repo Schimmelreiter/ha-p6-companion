@@ -601,7 +601,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         site = self.sites[rec["site"]]
         prof: Profile | None = await site.profile(rec["url"], rec.get("site_key"))
         now = dt_util.utcnow()
-        if prof is None:  # nothing to load (eroNity: data only from the search) -> again with the next search
+        if prof is None:  # nothing to load -> again with the next search
             rec["next_profile_at"] = (now + timedelta(hours=1)).isoformat()
             return
         if prof.gone:
@@ -696,7 +696,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
                 raw = [(fallback, label) for label in prof.get("unmapped") or []]
             else:
                 fallback = UNMAPPED
-                lookup = lambda text, site=site: self.maps.site_option(site, text)  # noqa: E731
+                lookup = lambda text, site=site: self.maps.site_targets(site, text)  # noqa: E731
                 raw = [(cat, item) for cat, items in vor.items()
                        if cat not in CATEGORY_ORDER and cat != "Kurzprofil" or cat == UNMAPPED for item in items]
             for cat, label in raw:
@@ -713,11 +713,11 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
                     target = (fallback, label)
                     prof.setdefault("unmapped", []).append(label)
                 if target is not IGNORE:
-                    tcat, item = target
-                    if item not in vor.setdefault(tcat, []):
-                        vor[tcat].append(item)
-                    if extra:
-                        prof["aufpreise"][f"{tcat}|{item}"] = extra
+                    for tcat, item in (target if isinstance(target, list) else [target]):
+                        if item not in vor.setdefault(tcat, []):
+                            vor[tcat].append(item)
+                        if extra:
+                            prof["aufpreise"][f"{tcat}|{item}"] = extra
                 changed = True
         if changed:
             self.invalidate()
@@ -726,7 +726,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
 
     @callback
     def _report_unmapped(self) -> None:
-        for site in ("kaufmich", "kinky", "erobella", "ladies"):
+        for site in ("kaufmich", "kinky", "erobella", "ladies", "eronity"):
             values = sorted({
                 v for rec in self.models.values() if rec["site"] == site
                 for v in ((rec.get("profile") or {}).get("unmapped") or [])

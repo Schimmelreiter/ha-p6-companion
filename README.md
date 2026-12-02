@@ -16,7 +16,7 @@ Models als Geräte mit Sedcard, Bildern und Filtern bereitstellt. Nur für Vollj
 | **kinky.nl** | Suchseiten | |
 | **ladies.de** | Listen (z. B. `/aachen/sex-anzeigen/huren-hostessen`) | Anmelde-Cookies nötig (sonst Cloudflare) oder FlareSolverr |
 | **erobella.com** | Suchseiten, Häuser (`/bordell/…`) | |
-| **eroNity** | Mitgliedersuche, z. B. `https://www.eronity.com/search.php?plz=52062&umkreis=50` | Anmelde-Cookies nötig; nur Mitglieder mit „kommerziell“ (`alle=1`: alle), `geld=1`: nur „Geld verdienen“. Profile werden **nicht** geöffnet, weil eroNity Besuche anzeigt; mit `profile=1` doch (jeder Abruf ist dann ein Besuch). |
+| **eroNity** | Mitgliedersuche, z. B. `https://www.eronity.com/search.php?plz=52062&umkreis=50` | Anmelde-Cookies nötig; nur Mitglieder mit „kommerziell“ (`alle=1`: alle), `geld=1`: nur „Geld verdienen“. Profile und Galerien kommerzieller Mitglieder werden geladen (eroNity zeigt das als Besuch an); private Mitglieder (`alle=1`) nur mit `profile=1`. Vorlieben und „Empfang“ aus `zuordnung_eronity.yaml`. |
 
 Dieselbe Frau erscheint nur einmal: auf mehreren Seiten (gleiche Telefonnummer, gleicher Vorname) oder unter einer
 neuen Anzeige (gleicher Vorname und mindestens ein gleiches Bild – gleiche Datei oder fast gleiches Bild, auch mit
@@ -24,7 +24,7 @@ Wasserzeichen einer anderen Seite). Eine gemeinsame Telefonnummer allein reicht 
 Gezeigt wird die markierte Anzeige mit ihren Markierungen, dem Kommentar und den eigenen Fotos; die übrigen Angaben
 kommen aus der neuesten Anzeige, die Bilder aus allen (jedes nur einmal), dazu die Links aller Anzeigen. Von Hand:
 Auswahl „Gleiches Model wie“ je Model (oder Dienst `p6_companion.gleiches_model`), „eigenständig“ trennt.
-eroNity: Das Profilfoto schickt das Userscript, wenn Du das Profil selbst ansiehst.
+eroNity: Das Profilfoto schickt zusätzlich das Userscript, wenn Du das Profil selbst ansiehst.
 
 ### Funktionen
 
@@ -107,14 +107,14 @@ as devices with profile data, photos and filters. Adults only.
 | **kinky.nl** | search pages | |
 | **ladies.de** | lists (e.g. `/aachen/sex-anzeigen/huren-hostessen`) | login cookies needed (Cloudflare otherwise) or FlareSolverr |
 | **erobella.com** | search pages, houses (`/bordell/…`) | |
-| **eroNity** | member search, e.g. `https://www.eronity.com/search.php?plz=52062&umkreis=50` | login cookies needed; only members marked "kommerziell" (`alle=1`: all), `geld=1`: only "Geld verdienen". Profiles are **not** opened because eroNity shows visits; `profile=1` opens them anyway (every load is a visit). |
+| **eroNity** | member search, e.g. `https://www.eronity.com/search.php?plz=52062&umkreis=50` | login cookies needed; only members marked "kommerziell" (`alle=1`: all), `geld=1`: only "Geld verdienen". profiles and galleries of commercial members are loaded (eroNity shows that as a visit); private members (`alle=1`) only with `profile=1`. Offers and reception from `zuordnung_eronity.yaml`. |
 
 The same woman is shown once: on several sites (same phone number, same first name) or under a new ad (same first
 name and at least one same picture – same file or nearly the same picture, also with another site's watermark). A shared
 phone number alone does not count on the same site (house number). Shown is the marked ad with its marks, comment and own
 photos; the other details come from the newest ad, the pictures from all of them (each once), plus the links of all ads.
 By hand: the select "Same model as" per model (or the action `p6_companion.gleiches_model`), "eigenständig" keeps apart.
-eroNity: the userscript sends the profile photo while you look at the profile yourself.
+eroNity: the userscript also sends the profile photo while you look at the profile yourself.
 
 ### Features
 

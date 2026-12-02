@@ -23,12 +23,21 @@ _LOGGER = logging.getLogger(__name__)
 
 DATA_DIR = Path(__file__).parent / "data"
 # sites whose offers are mapped by text with a plain "optionen" table
-OPTION_SITES = ("erobella", "ladies")
+OPTION_SITES = ("erobella", "ladies", "eronity")
 FILES = ("ersetzungen.yaml", "zuordnung_kaufmich.yaml", "zuordnung_kinky.yaml", "gruppen.yaml", "menue.yaml",
          *(f"zuordnung_{s}.yaml" for s in OPTION_SITES))
 
 UNMAPPED = "Sonstiges (nicht zugeordnet)"
 IGNORE = object()
+
+
+def _targets(value: Any) -> list[tuple[str, str]]:
+    """[Kategorie, Eintrag] or [[Kategorie, Eintrag], ...] -> [(Kategorie, Eintrag), ...]; ~ -> []."""
+    if not value:
+        return []
+    if isinstance(value[0], (list, tuple)):
+        return [(str(v[0]), str(v[1])) for v in value if v]
+    return [(str(value[0]), str(value[1]))]
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -269,14 +278,23 @@ class Mappings:
     # ------------------------------------------------- erobella, ladies, ...
     def _apply_sites(self, files: dict[str, dict]) -> None:
         self.site_options: dict[str, dict[str, Any]] = {s: _lower_keys(f.get("optionen")) for s, f in files.items()}
+        # eroNity: reception (empfang) from "Ich bin hier für" / "Ich biete an"
+        self.site_empfang_table: dict[str, dict[str, Any]] = {s: _lower_keys(f.get("empfang")) for s, f in files.items()}
         # keys with "*" are patterns ("e*erl*cken"), tried after the exact keys
         self._site_patterns = {s: [(re.compile("^" + ".*".join(map(re.escape, k.split("*"))) + "$"), v)
                                    for k, v in t.items() if "*" in k] for s, t in self.site_options.items()}
 
     def site_option(self, site: str, text: str) -> tuple[str, str] | object | None:
-        """(category, item) | IGNORE | None (=unmapped) for an offer of a site with an "optionen" table.
+        """(category, item) | IGNORE | None (=unmapped) for an offer of a site with an "optionen" table
+        (an entry with several targets: the first)."""
+        hit = self.site_targets(site, text)
+        return hit[0] if isinstance(hit, list) else hit
+
+    def site_targets(self, site: str, text: str) -> list[tuple[str, str]] | object | None:
+        """[(category, item), ...] | IGNORE | None (=unmapped) for an offer of a site with an "optionen" table.
 
         Tried as written and without a leading abbreviation ("NS - Natursekt aktiv" -> "natursekt aktiv").
+        An entry may name several targets: [[Kategorie, Eintrag], [Kategorie, Eintrag]].
         """
         table = self.site_options.get(site) or {}
         label = clean(text).lower()
@@ -290,9 +308,18 @@ class Mappings:
                     break
         if not found:
             return None
-        if not hit:
-            return IGNORE
-        return str(hit[0]), str(hit[1])
+        return _targets(hit) or IGNORE
+
+    def site_empfang(self, site: str, text: str) -> list[str] | None:
+        """Reception values for an entry of the "empfang" table ([] = ignore, None = unknown)."""
+        table = self.site_empfang_table.get(site) or {}
+        label = clean(text).lower()
+        if label not in table:
+            return None
+        v = table[label]
+        if not v:
+            return []
+        return [str(x) for x in (v if isinstance(v, list) else [v])]
 
     def kk_value(self, text: str) -> str:
         text = clean(text)
@@ -314,7 +341,7 @@ class Mappings:
     def mapped_items(self) -> dict[str, set[str]]:
         """All (category -> items) the mapping files can produce."""
         out: dict[str, set[str]] = {}
-        site_targets = [t for table in getattr(self, "site_options", {}).values() for t in table.values()]
+        site_targets = [t for table in getattr(self, "site_options", {}).values() for v in table.values() for t in _targets(v)]
         for target in list(self.km_services.values()) + list(self.kk_options.values()) + site_targets:
             if target:
                 out.setdefault(str(target[0]), set()).add(str(target[1]))
@@ -333,7 +360,7 @@ def add_offer(prof: Any, maps: Mappings | None, site: str, text: str, raw_catego
     if maps is None:
         prof.add(raw_category, text)
         return
-    target = maps.site_option(site, text)
+    target = maps.site_targets(site, text)
     if target is IGNORE:
         return
     if target is None:
@@ -343,4 +370,5 @@ def add_offer(prof: Any, maps: Mappings | None, site: str, text: str, raw_catego
         else:
             prof.add(raw_category, text)
         return
-    prof.add(target[0], target[1])
+    for cat, item in target:
+        prof.add(cat, item)

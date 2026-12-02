@@ -59,7 +59,7 @@
           "cookies_6profis": "As for kaufmich.",
           "cookies_ladies": "Needed: otherwise ladies.de shows Cloudflare checks (or set FlareSolverr). Logged in, the 18+ photos are loaded too.",
           "cookies_erobella": "Only needed if photos are blurred for guests.",
-          "cookies_eronity": "Needed: the member search requires a login. Profiles are never opened (eroNity shows visits); all data comes from the search."
+          "cookies_eronity": "Needed: the member search requires a login. Profiles and galleries of commercial members are loaded too (eroNity shows these loads as visits)."
         },
         "description": "Address for the P6 userscript (keep it secret, it contains the key):\n\n`{skript_adresse}`"
       },

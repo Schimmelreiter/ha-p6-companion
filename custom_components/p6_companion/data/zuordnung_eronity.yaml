@@ -1,0 +1,118 @@
+# P6 Companion – Zuordnung eroNity -> 6profis-Schema
+#
+# optionen: Einträge von "Ich mag ..." und "Ich biete an ..." (klein geschrieben) -> [Kategorie, Eintrag];
+#           mehrere Ziele: [[Kategorie, Eintrag], [Kategorie, Eintrag]]; ~ = ignorieren.
+# empfang:  Einträge von "Ich bin hier für ..." und "Ich biete an ..." -> Empfang (Werte wie in gruppen.yaml,
+#           felder/empfang); ~ = ignorieren. Wer nur "online" hat, fällt unter ausschliessen/nur_empfang.
+# Unbekannte Einträge landen in "Sonstiges (nicht zugeordnet)" und erscheinen als Reparaturhinweis in
+# Home Assistant.
+#
+# Nach dem Ändern: Knopf "Zuordnungen neu laden" oder Dienst p6_companion.reload_mappings.
+
+# Stand der Datei. Eine eigene Fassung in <config>/p6_companion/ ersetzt diese Datei ganz und wird nie
+# überschrieben; ist sie älter als diese, steht ein Hinweis im Log.
+version: 1
+
+optionen:
+  # Ich mag ...
+  normaler sex: [Sonstiges, GV]
+  zärtlicher sex: [[Zärtlichkeiten, Schmusen], [Zärtlichkeiten, GFE]]
+  harter sex: ~
+  analsex: [AV, AV bei mir]
+  oralsex: [Französisch, Französisch]
+  deepthroat: [Französisch, DT]
+  massagen: [Massage, Erotische Massage]
+  "fisting / f*ustf*ck": [Sonstiges, FF]
+  natursekt / pinkeln: [Sekt und Kaviar, NS bei mir]
+  squirting: [Sonstiges, Squirting]
+  bondage (bd)/ fesseln: [SM, Bondage]
+  sadomaso (sm): [SM, SM]
+  spanking: [SM, Spanking]
+  wachs: [SM, Wachs]
+  klammern: [SM, Brustwarzenfolter]
+  dominieren: [SM, Sklavenbeh.]
+  unterwerfen: [SM, Devot (Kunde dominant)]
+  rollenspiele: [SM, Rollenspiele]
+  füsse: [Sonstiges, Schuh- und Fußer.]
+  trampling: [Sonstiges, Schuh- und Fußer.]
+  schuhe: [Sonstiges, Schuh- und Fußer.]
+  facesitting: [Stellungen, Facesitting]
+  dessous: [Kleidung, Dessous]
+  leder: [Kleidung, Lack & Leder]
+  nylon / lycra: [Kleidung, Nylon & Strapse]
+  latex / lack: [Kleidung, Latex]
+  uniformen: [Kleidung, Kostümierung]
+  damenwäscheträger (dwt): ~
+  sextoys / dildos: [Sonstiges, Toys]
+  anal toys / plugs: [AV, Analspiele]
+  intimschmuck: ~
+  intimrasur: ~
+  schamhaar: ~
+  piercing: ~
+  tattoo: ~
+  smoking: ~
+  mollig / rubensfigur: ~
+  reife frauen / männer: ~
+  oldies (ältere): ~
+  zuschauen / voyeur: [Sonstiges, Striptease]
+  zeigen / exhibitionist: [Sonstiges, Striptease]
+  striptease: [Sonstiges, Striptease]
+  outdoor / public: [Escort, Outdoor]
+  swinger: [Zielgruppe, Paare]
+  partnertausch: [Zielgruppe, Paare]
+  gangbang / gruppensex: [Sonstiges, Gangbang]
+  flotter dreier (ffm): [Stellungen, Dreier]
+  flotter dreier (mmf): [Stellungen, Dreier]
+  transsexualität: ~
+  videodreh: [Sonstiges, Foto / Film]
+  fotografieren: [Sonstiges, Foto / Film]
+  fotomodell: [Sonstiges, Foto / Film]
+  dirty talk: [Sonstiges, Dirty Talk]
+  telefonsex: [Online, Telefonsex]
+  emailsex / sexchat: [Escort, Livecam-Chat]
+  webcam sex: [Escort, Livecam-Chat]
+  bilder veredeln: ~
+  fkk: ~
+  # Ich biete an ...
+  sex gegen bezahlung: ~
+  sexuelle dienstleistung: ~
+  begleitservice: [Escort, Begleitungen]
+  webcamsex: [Escort, Livecam-Chat]
+  private fotos: [Sonstiges, Foto / Film]
+  private videos: [Sonstiges, Foto / Film]
+  foto model: [Sonstiges, Foto / Film]
+  getragene wäsche: ~
+  biete clubräume: ~
+  veranstalte events oder partys: ~
+
+empfang:
+  # Ich bin hier für ...
+  sextreffen: [nach absprache]
+  one-night-stands: [nach absprache]
+  seitensprung: [nach absprache]
+  fetisch auslebung: [nach absprache]
+  partnertausch: [nach absprache]
+  clubbesuche: [im club]
+  internetsex: [online]
+  webcamsex: [online]
+  telefonsex: [online]
+  chats: [online]
+  bildertausch: [online]
+  freundschaften: ~
+  partnerschaft: ~
+  unterhaltung: ~
+  sexuellen austausch: ~
+  selbstbefriedigung: ~
+  fotoshootings: ~
+  geld verdienen: ~
+  spezielle dinge: ~
+  # Ich biete an ...
+  sex gegen bezahlung: [nach absprache]
+  sexuelle dienstleistung: [nach absprache]
+  begleitservice: [hausbesuch, im hotel]
+  private fotos: ~
+  private videos: ~
+  foto model: ~
+  getragene wäsche: ~
+  biete clubräume: ~
+  veranstalte events oder partys: ~
