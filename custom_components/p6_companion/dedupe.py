@@ -50,8 +50,10 @@ def site_images(rec: dict[str, Any]) -> list[str]:
     # 2.11: pictures that dropped out of the ad are kept (after the current ones)
     # 2.12.3: an old address of a current picture (other query, e.g. eroNity "?valid=") is no picture of its own
     keys = {file_key(u) for u in imgs} - {""}
+    bare = {re.sub(r"[?#].*$", "", str(u)) for u in imgs}
     return [u for u in imgs if u] + [str(u) for u in (rec.get("bilder_alt") or [])
-                                     if u and u not in imgs and (not file_key(u) or file_key(u) not in keys)]
+                                     if u and u not in imgs and re.sub(r"[?#].*$", "", str(u)) not in bare
+                                     and (not file_key(u) or file_key(u) not in keys)]
 
 
 def hash_dist(a: str, b: str) -> int:

@@ -234,3 +234,7 @@ def test_old_address_of_same_picture() -> None:
                           "https://www.eronity.com/content/amateur/nity/987654321.jpg"]}
     assert dedupe.site_images(rec) == ["https://www.eronity.com/content/amateur/nity/123456789.jpg",
                                        "https://www.eronity.com/content/amateur/nity/987654321.jpg"]
+    # short file names (no file key): the same address without query
+    rec = {"profile": {"bilder": ["https://www.eronity.com/content/amateur/nity/12345.jpg"]},
+           "bilder_alt": ["https://www.eronity.com/content/amateur/nity/12345.jpg?valid=02"]}
+    assert dedupe.site_images(rec) == ["https://www.eronity.com/content/amateur/nity/12345.jpg"]
