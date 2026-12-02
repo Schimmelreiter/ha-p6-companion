@@ -225,6 +225,8 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   const db = { models: {}, searches: {}, calls: [], texte: null, textStand: 0 };
   const URL = 'https://www.6profis.de/__dein-suchergebnis.php?suche=52134+Musterstadt&action=suche&pelo=pe_0&alter_von=18&alter_bis=36&koerbchen_auswahl=1&koerbchen_von=2&koerbchen_bis=4&konfektion_auswahl=1&konfektion_von=8&konfektion_bis=14&inra=-1&haty_4=1&detailsuch=1';
   const html = '<html><head><title>Dein Suchergebnis</title></head><body><section class="suche_top"><a href="#"><svg></svg>Filter</a></section>'
+    + '<form id="form1"><input type="hidden" name="suche" value="x"></form>'
+    + '<div class="search_switch" style="display:none;"><section class="search_vorlieben"><div><h4>Stellungen</h4><a href="#" data-service="s_Sixtienine">69</a></div></section></div>'
     + '<section class="search_chips"></section><h1>Dein Suchergebnis</h1></body></html>';
   const seen = [];
   const ha = fakeHa(db);
@@ -237,22 +239,31 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   assert.ok(b && b.nextElementSibling.textContent.includes('Filter'), 'left of Filter');
   b.click(); await tick(); await tick();
   assert.equal(db.searches[URL], 'Musterstadt 6profis', 'the whole search address is the P6 search');
-  // filter panel: alter has no _auswahl -> prefilled and checked; "Filter anwenden" sets the flag and moves the P6 search
+  // controls inside 6profis' own filter list: prefilled from the address (alter without _auswahl too)
   const w = d.defaultView;
-  assert.equal(d.getElementById('p6c-filter').style.display, 'none', 'hidden while the site filters are closed');
-  assert.ok(d.getElementById('p6c-filter').classList.contains('search_switch'), 'toggled by the site Filter button');
   const f = (k) => d.querySelector(`[data-p6c="${k}"]`);
-  assert.equal(f('alter_an').checked, true);
-  assert.equal(f('groesse_an').checked, false);
-  assert.equal(f('konfektion_von').selectedOptions[0].textContent, '44');
-  f('groesse_an').checked = true; f('groesse_von').value = '155'; f('groesse_bis').value = '170';
-  f('koerbchen_an').checked = false;
+  const panel = d.getElementById('p6c-filter');
+  assert.ok(panel.closest('section.search_vorlieben') && panel.nextElementSibling.querySelector('h4').textContent === 'Stellungen', 'first in the site list');
+  assert.equal(f('alter_von').value, '18');
+  assert.equal(f('groesse_von').value, '');
+  assert.equal(f('konfektion_von').selectedOptions[0].textContent, 'ab 44');
+  // hidden fields for 6profis' own search button
+  const hidden = () => Object.fromEntries([...d.querySelectorAll('#form1 input.p6c-feld')].map((x) => [x.name, x.value]));
+  assert.equal(hidden().alter_auswahl, '1');
+  f('groesse_von').value = '155'; f('groesse_von').dispatchEvent(new w.Event('change'));
+  f('groesse_bis').value = '170'; f('groesse_bis').dispatchEvent(new w.Event('change'));
+  f('koerbchen_von').value = ''; f('koerbchen_von').dispatchEvent(new w.Event('change'));
+  f('koerbchen_bis').value = ''; f('koerbchen_bis').dispatchEvent(new w.Event('change'));
+  assert.deepEqual([hidden().groesse_von, hidden().groesse_bis, hidden().koerbchen_von], ['155', '170', undefined]);
+  const rasiert = [...panel.querySelectorAll('a')].find((a) => a.textContent === 'teilrasiert');
+  rasiert.click();
+  assert.equal(hidden().inra, '1');
   let went = null;
   w.p6cGo = (u) => { went = u; };
   d.getElementById('p6c-anwenden').click(); await tick(); await tick(); await tick();
   const q = new globalThis.URL(went).searchParams;
-  assert.deepEqual([q.get('alter_auswahl'), q.get('alter_von'), q.get('groesse_auswahl'), q.get('groesse_von'), q.get('groesse_bis')], ['1', '18', '1', '155', '170']);
-  assert.equal(q.get('koerbchen_von'), null, 'unchecked range dropped');
+  assert.deepEqual([q.get('alter_auswahl'), q.get('alter_von'), q.get('groesse_auswahl'), q.get('groesse_von'), q.get('groesse_bis'), q.get('inra')], ['1', '18', '1', '155', '170', '1']);
+  assert.equal(q.get('koerbchen_von'), null, 'range without values dropped');
   assert.equal(q.get('haty_4'), '1');
   assert.equal(db.searches[went], 'Musterstadt 6profis', 'the P6 search moved to the new address');
   assert.equal(db.searches[URL], undefined);

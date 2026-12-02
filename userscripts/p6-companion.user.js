@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.5.0
+// @version      1.5.1
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -626,57 +626,76 @@
     }
     (window.p6cGo || ((u) => location.assign(u)))(neu); // p6cGo: test hook
   }
+  // Controls for the filters 6profis no longer offers, in its own filter list (section.search_vorlieben, shown and
+  // hidden by its "Filter" button) and in its style: heading + entries. Every change is also written into the
+  // page's search form (#form1) as hidden fields, so 6profis' own search button keeps them too.
   function sixprofisPanel() {
+    const list = document.querySelector('section.search_vorlieben');
+    if (!list || document.getElementById('p6c-filter')) return null;
     const q = new URLSearchParams(location.search);
-    const css = 'margin:2px 4px;padding:2px 4px;border-radius:6px;border:1px solid #777;background:#222;color:#eee';
-    const rows = [];
-    const read = {};
+    const state = { inra: q.get('inra') ?? '-1', haty: Object.keys(SIXP.haty).filter((k) => q.get('haty_' + k) === '1') };
+    const ranges = {};
+    const sel = 'background:transparent;color:inherit;border:1px solid rgba(127,127,127,.6);border-radius:14px;padding:3px 8px;margin:0 4px 6px 0;font:inherit';
+    const wrap = el('div', { id: 'p6c-filter' });
     for (const b of SIXP_BEREICHE) {
       const has = q.get(b.name + '_von') || q.get(b.name + '_bis');
-      const an = el('input', { type: 'checkbox', 'data-p6c': b.name + '_an' });
-      an.checked = !!has;
+      const values = [];
+      for (let n = b.min; n <= b.max; n += (b.name === 'groesse' ? 5 : 1)) values.push(n);
       const pick = (key, dflt) => {
-        const v = Number(q.get(b.name + key)) || dflt;
-        if (b.wert) {
-          const s = el('select', { style: css, 'data-p6c': b.name + key });
-          for (let n = b.min; n <= b.max; n++) s.append(el('option', { value: String(n), text: b.wert(n) }));
-          s.value = String(Math.min(b.max, Math.max(b.min, v)));
-          return s;
+        const s = el('select', { style: sel, 'data-p6c': b.name + key });
+        s.append(el('option', { value: '', text: key === '_von' ? 'ab egal' : 'bis egal' }));
+        for (const n of values) s.append(el('option', { value: String(n), text: (key === '_von' ? 'ab ' : 'bis ') + (b.wert ? b.wert(n) : n) + (b.einheit ? ' ' + b.einheit : '') }));
+        const v = q.get(b.name + key);
+        if (has && v != null) {
+          if (!values.includes(Number(v))) s.append(el('option', { value: v, text: (key === '_von' ? 'ab ' : 'bis ') + (b.wert ? b.wert(v) : v) }));
+          s.value = v;
         }
-        const inp = el('input', { type: 'number', min: String(b.min), max: String(b.max), style: css + ';width:5em', 'data-p6c': b.name + key });
-        inp.value = String(v);
-        return inp;
+        s.addEventListener('change', sync);
+        return s;
       };
-      const von = pick('_von', b.min), bis = pick('_bis', b.max);
-      read[b.name] = () => ({ an: an.checked, von: Number(von.value), bis: Number(bis.value) });
-      rows.push(el('label', { style: 'display:flex;align-items:center;gap:4px;margin:2px 0' }, an, el('span', { text: b.label, style: 'min-width:6.5em' }),
-        von, el('span', { text: '–' }), bis, b.einheit ? el('span', { text: b.einheit }) : null));
+      const von = pick('_von'), bis = pick('_bis');
+      ranges[b.name] = () => ({ an: !!(von.value || bis.value), von: Number(von.value || b.min), bis: Number(bis.value || ({ alter: 99, groesse: 250 }[b.name] || b.max)) });
+      wrap.append(el('div', {}, el('h4', { text: b.label }), von, bis));
     }
-    const inra = el('select', { style: css, 'data-p6c': 'inra' });
-    inra.append(el('option', { value: '-1', text: 'egal' }));
-    for (const [k, v] of Object.entries(SIXP.inra)) inra.append(el('option', { value: k, text: v }));
-    inra.value = q.get('inra') ?? '-1';
-    rows.push(el('label', { style: 'display:flex;align-items:center;gap:4px;margin:2px 0' }, el('span', { text: 'Intimrasur', style: 'min-width:8em' }), inra));
-    const haty = Object.entries(SIXP.haty).map(([k, v]) => {
-      const c = el('input', { type: 'checkbox', value: k, 'data-p6c': 'haty_' + k });
-      c.checked = q.get('haty_' + k) === '1';
-      return el('label', { style: 'margin-right:8px' }, c, ' ' + v);
-    });
-    rows.push(el('div', {}, el('span', { text: 'Hauttyp: ', style: 'display:inline-block;min-width:8em' }), ...haty));
-    const apply = el('button', {
-      type: 'button', id: 'p6c-anwenden', text: 'Filter anwenden',
-      style: 'margin-top:6px;padding:4px 14px;border-radius:14px;border:0;background:#d81b60;color:#fff;cursor:pointer',
-      onclick: () => {
-        const form = { inra: inra.value, haty: haty.map((l) => l.querySelector('input')).filter((c) => c.checked).map((c) => c.value) };
-        for (const b of SIXP_BEREICHE) form[b.name] = read[b.name]();
-        sixprofisApply(form);
-      },
-    });
-    // class search_switch: 6profis' own "Filter" button shows and hides it together with its filters
-    const offen = !!document.querySelector('.suche_top a.suche_top_current');
-    return el('div', { id: 'p6c-filter', class: 'search_switch',
-      style: `display:${offen ? 'block' : 'none'};margin:6px 0;padding:8px;border:1px solid #d81b60;border-radius:10px;font-size:13px` },
-      ...rows, el('div', {}, apply));
+    // one of several (Intimrasur) / several (Hauttyp): entries like 6profis' own
+    const entry = (text, on, click) => {
+      const a = el('a', { href: '#', text, class: on ? 'search_vorlieben_active' : '' });
+      a.addEventListener('click', (e) => { e.preventDefault(); click(); });
+      return a;
+    };
+    const inraBox = el('div', {}, el('h4', { text: 'Intimrasur' }));
+    const drawInra = () => inraBox.replaceChildren(el('h4', { text: 'Intimrasur' }), ...Object.entries(SIXP.inra).map(([k, v]) =>
+      entry(v, state.inra === k, () => { state.inra = state.inra === k ? '-1' : k; drawInra(); sync(); })));
+    const hatyBox = el('div');
+    const drawHaty = () => hatyBox.replaceChildren(el('h4', { text: 'Hauttyp' }), ...Object.entries(SIXP.haty).map(([k, v]) =>
+      entry(v, state.haty.includes(k), () => {
+        state.haty = state.haty.includes(k) ? state.haty.filter((x) => x !== k) : [...state.haty, k];
+        drawHaty(); sync();
+      })));
+    drawInra(); drawHaty();
+    const apply = entry('Filter anwenden', true, () => sixprofisApply(form()));
+    apply.id = 'p6c-anwenden';
+    wrap.append(inraBox, hatyBox, el('div', {}, apply));
+    function form() {
+      const f = { inra: state.inra, haty: state.haty };
+      for (const b of SIXP_BEREICHE) f[b.name] = ranges[b.name]();
+      return f;
+    }
+    // hidden fields in 6profis' search form
+    function sync() {
+      const f1 = document.getElementById('form1');
+      if (!f1) return;
+      f1.querySelectorAll('input.p6c-feld').forEach((x) => x.remove());
+      const target = new URL(sixprofisUrl(form())).searchParams;
+      const names = [...SIXP_BEREICHE.flatMap((b) => ['_auswahl', '_von', '_bis'].map((k) => b.name + k)), 'inra', ...Object.keys(SIXP.haty).map((k) => 'haty_' + k)];
+      for (const n of names) {
+        f1.querySelectorAll(`input[name="${n}"]:not(.p6c-feld)`).forEach((x) => x.remove());
+        if (target.has(n)) f1.append(el('input', { type: 'hidden', class: 'p6c-feld', name: n, value: target.get(n) }));
+      }
+    }
+    list.prepend(wrap);
+    sync();
+    return wrap;
   }
   function sixprofisFilters() {
     const q = new URLSearchParams(location.search);
@@ -712,7 +731,8 @@
           + `color:${c.aktiv ? '#fff' : '#999'};background:${c.aktiv ? '#d81b60' : 'transparent'};${c.aktiv ? '' : 'text-decoration:line-through;'}`,
       }));
     }
-    bar.prepend(wrap, sixprofisPanel());
+    bar.prepend(wrap);
+    sixprofisPanel();
   }
   async function toggleSearch() {
     try {
