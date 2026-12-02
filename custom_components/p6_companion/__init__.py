@@ -20,6 +20,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .coordinator import P6CompanionCoordinator
 from .entity import hub_device
+from .migrate import async_takeover
 from .telegram import Menue
 
 _LOGGER = logging.getLogger(__name__)
@@ -100,6 +101,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: P6CompanionConfigEntry) -> bool:
+    await async_takeover(hass, entry)
     coordinator = P6CompanionCoordinator(hass, entry)
     await coordinator.async_load()
     entry.runtime_data = coordinator

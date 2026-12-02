@@ -1,6 +1,7 @@
 """Set up the integration: names and texts from texte.yaml, services."""
 
 from pathlib import Path
+import shutil
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -35,8 +36,11 @@ async def test_own_texts(hass: HomeAssistant) -> None:
     (folder / "texte.yaml").write_text(
         "name: Mein Scan\nstatus:\n  besucht: Erledigt\nentitaet:\n  besuchte_models: Erledigte\n"
         "telegram:\n  befehl: meins\n", encoding="utf-8")
-    entry = await _setup(hass)
-    st = hass.states.get("sensor.mein_scan_erledigte")
-    assert st is not None, [s.entity_id for s in hass.states.async_all("sensor")]
-    assert st.attributes["texte"]["status.besucht"] == "Erledigt"
-    assert entry.runtime_data.maps.texte("telegram.befehl") == "meins"
+    try:
+        entry = await _setup(hass)
+        st = hass.states.get("sensor.mein_scan_erledigte")
+        assert st is not None, [s.entity_id for s in hass.states.async_all("sensor")]
+        assert st.attributes["texte"]["status.besucht"] == "Erledigt"
+        assert entry.runtime_data.maps.texte("telegram.befehl") == "meins"
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)

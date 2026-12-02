@@ -3,7 +3,13 @@
     "step": {
       "user": {
         "title": "P6 Companion",
-        "description": "Sets up P6 Companion. Add searches afterwards via “Add search”."
+        "description": "Sets up P6 Companion. Add searches afterwards via “Add search”.",
+        "data": {
+          "uebernahme": "Take over from"
+        },
+        "data_description": {
+          "uebernahme": "Take over an existing installation with the same data layout: models, searches, visits, photos, devices and entities (with history) move over, the old entry is removed afterwards. “—”: start fresh."
+        }
       }
     },
     "abort": {

@@ -11,6 +11,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    ConfigSubentryData,
     ConfigSubentryFlow,
     OptionsFlow,
     SubentryFlowResult,
@@ -31,6 +32,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
+from .migrate import KEY as TAKEOVER_KEY, takeover_candidates
 from .const import (
     CONF_LAT,
     CONF_LON,
@@ -80,9 +82,22 @@ class P6CompanionConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
+        candidates = await takeover_candidates(self.hass)
         if user_input is not None:
-            return self.async_create_entry(title=NAME, data={}, options=dict(DEFAULTS))
-        return self.async_show_form(step_id="user")
+            old_id = user_input.get(TAKEOVER_KEY) or ""
+            old = self.hass.config_entries.async_get_entry(old_id) if old_id in candidates else None
+            if old is None:
+                return self.async_create_entry(title=NAME, data={}, options=dict(DEFAULTS))
+            return self.async_create_entry(
+                title=NAME, data={TAKEOVER_KEY: old.entry_id}, options={**DEFAULTS, **old.options},
+                subentries=[ConfigSubentryData(data=dict(s.data), subentry_type=s.subentry_type, title=s.title,
+                                               unique_id=s.unique_id) for s in old.subentries.values()])
+        if not candidates:
+            return self.async_show_form(step_id="user")
+        options = [SelectOptionDict(value="", label="—")] + [
+            SelectOptionDict(value=eid, label=label) for eid, label in candidates.items()]
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({
+            vol.Optional(TAKEOVER_KEY, default=""): SelectSelector(SelectSelectorConfig(options=options))}))
 
     @staticmethod
     @callback

@@ -3,7 +3,13 @@
     "step": {
       "user": {
         "title": "P6 Companion",
-        "description": "Richtet den P6 Companion ein. Suchen fügst du danach in der Integration über „Suche hinzufügen“ hinzu."
+        "description": "Richtet den P6 Companion ein. Suchen fügst du danach in der Integration über „Suche hinzufügen“ hinzu.",
+        "data": {
+          "uebernahme": "Übernehmen aus"
+        },
+        "data_description": {
+          "uebernahme": "Eine bestehende Installation mit gleichem Datenformat übernehmen: Models, Suchen, Besuche, Bilder, Geräte und Entitäten (mit Verlauf) ziehen um, der alte Eintrag wird danach entfernt. „—“: neu beginnen."
+        }
       }
     },
     "abort": {
