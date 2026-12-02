@@ -67,6 +67,7 @@ from .render import TABUS
 from .schema import FIELDS, SIXPROFIS_CATALOG, ListingItem, Profile, category_rank, norm_value
 from .sites.kaufmich import Kaufmich
 from .sites.kinky import Kinky
+from .sites.ladies import Ladies
 from .sites.sixprofis import SixProfis
 from .textutil import period_end
 
@@ -139,6 +140,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             "6profis": SixProfis(self.fetcher),
             "kaufmich": Kaufmich(self.fetcher, self.maps),
             "kinky": Kinky(self.fetcher, self.maps),
+            "ladies": Ladies(self.fetcher, self.maps),
         }
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self.db: dict[str, Any] = {}
@@ -1034,6 +1036,9 @@ def site_of(url: str | None) -> tuple[str, str | None, str | None]:
     if host.endswith("kinky.nl"):
         m = re.search(r"/(\d{4,})", u.path)
         return "kinky", (m.group(1) if m else None), None
+    if host.endswith("ladies.de"):
+        m = re.search(r"-(\d{5,})(?:[/?#]|$)", u.path)
+        return "ladies", (m.group(1) if m else None), None
     if host.endswith("kaufmich.com"):
         m = re.search(r"/p/([^/?#]+)", u.path)
         return "kaufmich", None, (m.group(1).lower() if m else None)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import random
 import time
 from typing import Any
@@ -34,7 +35,7 @@ FS_SESSION = "p6_companion"
 
 def _is_profile(url: str) -> bool:
     path = urlparse(url).path
-    return "/advertenties/" in path or path.endswith(".html")
+    return "/advertenties/" in path or path.endswith(".html") or bool(re.search(r"/sex-anzeigen/[^/]+/[^/]+-\d{5,}/?$", path))
 
 
 

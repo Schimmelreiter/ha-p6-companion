@@ -67,9 +67,9 @@ from .const import (
 from .figur import DEFAULT_RANGES, LEVELS, UNUSED
 from .mapping import Replacements
 from .schema import CATEGORY_ORDER, FIELDS, SIXPROFIS_CATALOG, category_rank
-from .sites import kaufmich, kinky, sixprofis
+from .sites import kaufmich, kinky, ladies, sixprofis
 
-HOSTS = {"6profis": sixprofis.HOSTS, "kaufmich": kaufmich.HOSTS, "kinky": kinky.HOSTS}
+HOSTS = {"6profis": sixprofis.HOSTS, "kaufmich": kaufmich.HOSTS, "kinky": kinky.HOSTS, "ladies": ladies.HOSTS}
 
 
 def _num(lo: float, hi: float, step: float | str = 1, unit: str | None = None) -> NumberSelector:
@@ -181,6 +181,7 @@ class P6CompanionOptionsFlow(OptionsFlow):
             vol.Required("refresh_6profis", default=opts["refresh_6profis"]): _num(1, 168, 1, "h"),
             vol.Required("refresh_kaufmich", default=opts["refresh_kaufmich"]): _num(1, 168, 1, "h"),
             vol.Required("refresh_kinky", default=opts["refresh_kinky"]): _num(1, 168, 1, "h"),
+            vol.Required("refresh_ladies", default=opts.get("refresh_ladies", 24)): _num(1, 168, 1, "h"),
             vol.Required(OPT_GRACE, default=opts[OPT_GRACE]): _num(0, 60, 1, "d"),
             vol.Optional(OPT_FLARESOLVERR, description={"suggested_value": opts[OPT_FLARESOLVERR]}): TextSelector(
                 TextSelectorConfig(type=TextSelectorType.URL)

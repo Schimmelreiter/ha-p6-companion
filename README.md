@@ -3,7 +3,7 @@
 Home-Assistant-Integration, die gespeicherte Suchen auf Erotik-Anzeigenseiten beobachtet und die gefundenen
 Models als Geräte mit Sedcard, Bildern und Filtern bereitstellt. Nur für Volljährige.
 
-Unterstützte Seiten: **6profis.de** (auch Haus-Seiten auf 6profis-Basis), **kaufmich.com**, **kinky.nl**.
+Unterstützte Seiten: **6profis.de** (auch Haus-Seiten auf 6profis-Basis), **kaufmich.com**, **kinky.nl**, **ladies.de** (Cookies einer Anmeldung nötig, sonst Cloudflare; alternativ FlareSolverr).
 
 ## Funktionen
 
