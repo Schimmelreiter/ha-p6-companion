@@ -224,3 +224,13 @@ def test_survey_page_is_no_deleted_profile() -> None:
     p = asyncio.run(eronity.Eronity(f, Mappings(None)).profile(eronity.profile_url("Anna_1")))
     assert not p.gone and p.sedcard["alter"] == 30
     assert [b.rsplit("/", 1)[-1] for b in p.bilder] == ["a.jpg", "501-1.jpg", "501-2.jpg"]
+
+
+def test_old_address_of_same_picture() -> None:
+    from custom_components.p6_companion import dedupe
+
+    rec = {"profile": {"bilder": ["https://www.eronity.com/content/amateur/nity/123456789.jpg"]},
+           "bilder_alt": ["https://www.eronity.com/content/amateur/nity/123456789.jpg?valid=02",
+                          "https://www.eronity.com/content/amateur/nity/987654321.jpg"]}
+    assert dedupe.site_images(rec) == ["https://www.eronity.com/content/amateur/nity/123456789.jpg",
+                                       "https://www.eronity.com/content/amateur/nity/987654321.jpg"]
