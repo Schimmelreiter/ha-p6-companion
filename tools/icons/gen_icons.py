@@ -81,6 +81,23 @@ def raw(d: str) -> str:
     return d
 
 
+def from_svg(name: str, margin: float = 0.5) -> str:
+    """The path of an SVG file next to this script, fitted into the 24x24 box (centred, aspect kept)."""
+    from fontTools.pens.boundsPen import ControlBoundsPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.svgLib.path import parse_path
+
+    d = re.search(r'\sd="([^"]+)"', Path(__file__).with_name(name).read_text()).group(1)
+    bounds = ControlBoundsPen(None)
+    parse_path(d, bounds)
+    x0, y0, x1, y1 = bounds.bounds
+    k = (24 - 2 * margin) / max(x1 - x0, y1 - y0)
+    dx, dy = 12 - k * (x0 + x1) / 2, 12 - k * (y0 + y1) / 2
+    out = SVGPathPen(None, ntos=f)
+    parse_path(d, TransformPen(out, (k, 0, 0, k, dx, dy)))
+    return out.getCommands()
+
+
 # ------------------------------------------------------------------ shared figures
 def woman_pose(dx: float = 0, dy: float = 0, s: float = 1, mirror: bool = False) -> list[str]:
     """Standing woman, hip cocked, hand on the hip, long hair, high heels (facing right; mirrored: left)."""
@@ -219,6 +236,7 @@ SC = {
                 + penis(2.0, 12.6, 0.6, 90) + penis(22.6, 13.0, 0.55, -90) + penis(1.6, 1.8, 0.55, 120),
     "sperma": [drop(7.4, 9.0, 3.0), drop(15.6, 7.0, 2.2), drop(14.6, 18.4, 3.4), drop(5.6, 19.6, 1.6)],
     "paar": man(1.6, 0.6) + woman_pose(7.0, 0.6, 0.97) + [heart(19.6, 4.2, 3.4)],
+    "schlampe-alternative": [from_svg("schlampe-alternative.svg")],  # supplied by the user (silhouette)
 }
 
 
