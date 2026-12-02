@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.5.1
+// @version      1.5.2
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -635,7 +635,7 @@
     const q = new URLSearchParams(location.search);
     const state = { inra: q.get('inra') ?? '-1', haty: Object.keys(SIXP.haty).filter((k) => q.get('haty_' + k) === '1') };
     const ranges = {};
-    const sel = 'background:transparent;color:inherit;border:1px solid rgba(127,127,127,.6);border-radius:14px;padding:3px 8px;margin:0 4px 6px 0;font:inherit';
+    const sel = 'background:transparent;color:inherit;color-scheme:dark;border:1px solid rgba(127,127,127,.6);border-radius:14px;padding:3px 8px;margin:0 4px 6px 0;font:inherit';
     const wrap = el('div', { id: 'p6c-filter' });
     for (const b of SIXP_BEREICHE) {
       const has = q.get(b.name + '_von') || q.get(b.name + '_bis');
