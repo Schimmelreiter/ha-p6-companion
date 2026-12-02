@@ -241,6 +241,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
 
     async def async_reload_mappings(self) -> None:
         await self.hass.async_add_executor_job(self.maps.reload)
+        self._remap_unmapped()
         self._own = await self.hass.async_add_executor_job(scan_own_images, self.own_dir)
         self.invalidate()
         self._refresh_selection()
@@ -615,6 +616,38 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         if dists:
             return min(dists)
         return rec.get("distanz_profil")
+
+    def _remap_unmapped(self) -> None:
+        """After new mappings: move kinky options that are mapped now out of "not assigned" in stored profiles."""
+        from .mapping import IGNORE
+
+        fallback = self.maps.kk_fallback
+        changed = False
+        for rec in self.models.values():
+            prof = rec.get("profile") or {}
+            if rec.get("site") != "kinky" or not prof.get("unmapped"):
+                continue
+            vor = prof.setdefault("vorlieben", {})
+            for label in list(prof["unmapped"]):
+                target = self.maps.kk_option(label)
+                if target is None:
+                    continue
+                prof["unmapped"].remove(label)
+                if label in vor.get(fallback, []):
+                    vor[fallback].remove(label)
+                    if not vor[fallback]:
+                        vor.pop(fallback)
+                extra = (prof.get("aufpreise") or {}).pop(f"{fallback}|{label}", None)
+                if target is not IGNORE:
+                    cat, item = target
+                    if item not in vor.setdefault(cat, []):
+                        vor[cat].append(item)
+                    if extra:
+                        prof["aufpreise"][f"{cat}|{item}"] = extra
+                changed = True
+        if changed:
+            self._schedule_save()
+            self._report_unmapped()
 
     @callback
     def _report_unmapped(self) -> None:

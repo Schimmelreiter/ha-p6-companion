@@ -16,3 +16,5 @@ freier
 puff
 haus
 scan
+# kinky.nl site texts ("Ficken mit/ohne Kondom") in zuordnung_kinky.yaml - public site vocabulary
+ficken

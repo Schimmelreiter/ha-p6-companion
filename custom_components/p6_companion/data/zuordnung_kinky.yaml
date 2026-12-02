@@ -17,7 +17,7 @@
 
 # Stand der Datei. Eine eigene Fassung in <config>/p6_companion/ ersetzt diese Datei ganz und wird nie
 # überschrieben; ist sie älter als diese, steht ein Hinweis im Log.
-version: 3
+version: 4
 
 optionen:
   anal:
@@ -92,6 +92,12 @@ optionen:
   fucking with condom:
   - Sonstiges
   - GV
+  ficken mit kondom:   # kinky shows these German texts since 12/2026
+  - Sonstiges
+  - GV
+  ficken ohne kondom:
+  - Sonstiges
+  - GV ohne Gummi
   foot worship:
   - Sonstiges
   - Schuh- und Fußer.
