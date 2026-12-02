@@ -66,6 +66,7 @@ from .mapping import Mappings, outdated_user_files
 from .render import TABUS
 from .schema import FIELDS, SIXPROFIS_CATALOG, ListingItem, Profile, category_rank, norm_value
 from .sites.kaufmich import Kaufmich
+from .sites.erobella import Erobella
 from .sites.kinky import Kinky
 from .sites.ladies import Ladies
 from .sites.sixprofis import SixProfis
@@ -141,6 +142,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             "kaufmich": Kaufmich(self.fetcher, self.maps),
             "kinky": Kinky(self.fetcher, self.maps),
             "ladies": Ladies(self.fetcher, self.maps),
+            "erobella": Erobella(self.fetcher, self.maps),
         }
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self.db: dict[str, Any] = {}
@@ -303,7 +305,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
     async def _run_search(self, data: dict[str, Any]) -> tuple[list[ListingItem], bool]:
         site = self.sites[data[CONF_SITE]]
         max_km = float(data.get(CONF_MAX_KM) or 0) or None
-        if data[CONF_SITE] == "kinky":
+        if data[CONF_SITE] in ("kinky", "erobella"):
             lat = data.get(CONF_LAT) or self.home()[0]
             lon = data.get(CONF_LON) or self.home()[1]
             return await site.listing(data[CONF_URL], max_km, lat, lon)
@@ -1073,6 +1075,8 @@ def site_of(url: str | None) -> tuple[str, str | None, str | None]:
     if host.endswith("kinky.nl"):
         m = re.search(r"/(\d{4,})", u.path)
         return "kinky", (m.group(1) if m else None), None
+    if host.endswith("erobella.com"):
+        return "erobella", None, None
     if host.endswith("ladies.de"):
         m = re.search(r"-(\d{5,})(?:[/?#]|$)", u.path)
         return "ladies", (m.group(1) if m else None), None

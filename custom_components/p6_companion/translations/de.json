@@ -38,7 +38,9 @@
           "cookies_kinky": "kinky.nl: Cookies",
           "cookies_6profis": "6profis.de: Cookies",
           "refresh_ladies": "ladies: Profile auffrischen alle",
-          "cookies_ladies": "ladies.de: Cookies"
+          "cookies_ladies": "ladies.de: Cookies",
+          "refresh_erobella": "erobella: Profile auffrischen alle",
+          "cookies_erobella": "erobella.com: Cookies"
         },
         "data_description": {
           "refresh_6profis": "6profis-Profile werden einmal beim Auftauchen und einmal nach dieser Zeit geladen.",
@@ -54,7 +56,8 @@
           "cookies_kaufmich": "Anmelde-Cookies einfügen: JSON-Export von „Edit Cookies“/„Cookie-Editor“, ein Cookie-Header oder cookies.txt. Leer lassen: unverändert. Am besten aus einer Sitzung, die danach kein Browser mehr benutzt.",
           "cookies_kinky": "Wie bei kaufmich (z. B. für Cloudflare).",
           "cookies_6profis": "Wie bei kaufmich.",
-          "cookies_ladies": "Nötig: ladies.de zeigt sonst Cloudflare-Prüfungen (oder FlareSolverr eintragen). Mit Anmeldung auch die Bilder ab 18."
+          "cookies_ladies": "Nötig: ladies.de zeigt sonst Cloudflare-Prüfungen (oder FlareSolverr eintragen). Mit Anmeldung auch die Bilder ab 18.",
+          "cookies_erobella": "Nur nötig, wenn Bilder ohne Anmeldung verschwommen sind."
         }
       },
       "vorlieben": {
@@ -183,6 +186,15 @@
       },
       "anmeldung_ladies": {
         "name": "Anmeldung ladies.de",
+        "state": {
+          "keine": "keine Cookies",
+          "eingetragen": "eingetragen",
+          "angemeldet": "angemeldet",
+          "abgelaufen": "abgelaufen"
+        }
+      },
+      "anmeldung_erobella": {
+        "name": "Anmeldung erobella.com",
         "state": {
           "keine": "keine Cookies",
           "eingetragen": "eingetragen",

@@ -38,7 +38,9 @@
           "cookies_kinky": "kinky.nl: cookies",
           "cookies_6profis": "6profis.de: cookies",
           "refresh_ladies": "ladies: refresh profiles every",
-          "cookies_ladies": "ladies.de: cookies"
+          "cookies_ladies": "ladies.de: cookies",
+          "refresh_erobella": "erobella: refresh profiles every",
+          "cookies_erobella": "erobella.com: cookies"
         },
         "data_description": {
           "refresh_6profis": "6profis profiles are loaded on appearance and once more after this time.",
@@ -54,7 +56,8 @@
           "cookies_kaufmich": "Paste login cookies: JSON export of \"Edit Cookies\"/\"Cookie-Editor\", a Cookie header or cookies.txt. Leave empty: unchanged. Preferably from a session no browser uses afterwards.",
           "cookies_kinky": "As for kaufmich (e.g. for Cloudflare).",
           "cookies_6profis": "As for kaufmich.",
-          "cookies_ladies": "Needed: otherwise ladies.de shows Cloudflare checks (or set FlareSolverr). Logged in, the 18+ photos are loaded too."
+          "cookies_ladies": "Needed: otherwise ladies.de shows Cloudflare checks (or set FlareSolverr). Logged in, the 18+ photos are loaded too.",
+          "cookies_erobella": "Only needed if photos are blurred for guests."
         }
       },
       "vorlieben": {
@@ -183,6 +186,15 @@
       },
       "anmeldung_ladies": {
         "name": "ladies.de login",
+        "state": {
+          "keine": "no cookies",
+          "eingetragen": "entered",
+          "angemeldet": "logged in",
+          "abgelaufen": "expired"
+        }
+      },
+      "anmeldung_erobella": {
+        "name": "erobella.com login",
         "state": {
           "keine": "no cookies",
           "eingetragen": "entered",

@@ -1,4 +1,4 @@
-"""P6 Companion: watches searches on 6profis.de, kaufmich.com, kinky.nl and ladies.de."""
+"""P6 Companion: watches searches on 6profis.de, kaufmich.com, kinky.nl, ladies.de and erobella.com."""
 
 from __future__ import annotations
 
