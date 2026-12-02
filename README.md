@@ -45,7 +45,9 @@ auf Profilseiten von kaufmich, 6profis, kinky, ladies, erobella und eroNity ein 
 (Datum und Notiz) und **Kommentar**; auf Haus-Seiten (erobella `/bordell/…`, ladies Bordelle/Laufhäuser, 6profis-Haus-Seiten)
 „Als Suche aufnehmen/entfernen“; auf Suchseiten von ladies.de (neben „Suche speichern“) und erobella
 „In P6 Companion übernehmen“; 6profis-Suchergebnisse auch (links neben „Filter“), dort zeigt das Skript außerdem die Filter
-der Adresse als Chips (durchgestrichen: Bereiche ohne `…_auswahl=1`, die 6profis deshalb nicht auswertet).
+der Adresse als Chips (durchgestrichen: Bereiche ohne `…_auswahl=1`, die 6profis deshalb nicht auswertet). Mit 6profis' Knopf
+„Filter“ erscheinen zusätzlich Alter, Größe, Körbchen, Konfektion, Intimrasur und Hauttyp zum Einstellen; „Filter anwenden“ lädt die
+neue Adresse (mit `…_auswahl=1`) und zieht eine gleichnamige P6-Suche mit um. Die Integration ergänzt `…_auswahl=1` bei 6profis-Suchen selbst.
 - Das Skript meldet den User-Agent seines Browsers; ist in den Optionen keiner eingetragen, nutzt die Integration diesen
   (Cloudflare bindet seine Freigabe-Cookies an den Browser).
 
@@ -127,6 +129,8 @@ on profile pages of kaufmich, 6profis, kinky, ladies, erobella and eroNity a box
 "add/remove as search"; on search pages of ladies.de (next to "Suche speichern") and erobella
 "In P6 Companion übernehmen" (take the search over); 6profis search results too (left of "Filter"), where the script
 also shows the filters of the address as chips (struck through: ranges without `…_auswahl=1`, which 6profis therefore ignores).
+6profis' own "Filter" button also reveals controls for age, height, cup, dress size, shaving and skin type; "Filter anwenden" loads the
+new address (with `…_auswahl=1`) and moves a P6 search of the old address along. The integration adds `…_auswahl=1` to 6profis searches itself.
 - The script reports its browser's User-Agent; without one in the options the integration uses it
   (Cloudflare binds its clearance cookies to the browser).
 

@@ -233,5 +233,24 @@ const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></b
   assert.ok(b && b.nextElementSibling.textContent.includes('Filter'), 'left of Filter');
   b.click(); await tick(); await tick();
   assert.equal(db.searches[URL], 'Musterstadt 6profis', 'the whole search address is the P6 search');
+  // filter panel: alter has no _auswahl -> prefilled and checked; "Filter anwenden" sets the flag and moves the P6 search
+  const w = d.defaultView;
+  assert.equal(d.getElementById('p6c-filter').style.display, 'none', 'hidden while the site filters are closed');
+  assert.ok(d.getElementById('p6c-filter').classList.contains('search_switch'), 'toggled by the site Filter button');
+  const f = (k) => d.querySelector(`[data-p6c="${k}"]`);
+  assert.equal(f('alter_an').checked, true);
+  assert.equal(f('groesse_an').checked, false);
+  assert.equal(f('konfektion_von').selectedOptions[0].textContent, '44');
+  f('groesse_an').checked = true; f('groesse_von').value = '155'; f('groesse_bis').value = '170';
+  f('koerbchen_an').checked = false;
+  let went = null;
+  w.p6cGo = (u) => { went = u; };
+  d.getElementById('p6c-anwenden').click(); await tick(); await tick(); await tick();
+  const q = new globalThis.URL(went).searchParams;
+  assert.deepEqual([q.get('alter_auswahl'), q.get('alter_von'), q.get('groesse_auswahl'), q.get('groesse_von'), q.get('groesse_bis')], ['1', '18', '1', '155', '170']);
+  assert.equal(q.get('koerbchen_von'), null, 'unchecked range dropped');
+  assert.equal(q.get('haty_4'), '1');
+  assert.equal(db.searches[went], 'Musterstadt 6profis', 'the P6 search moved to the new address');
+  assert.equal(db.searches[URL], undefined);
   console.log('ok 6profis search');
 }

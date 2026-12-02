@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         P6 Companion
 // @namespace    https://github.com/Schimmelreiter/ha-p6-companion
-// @version      1.4.1
+// @version      1.4.2
 // @description  Marks profiles on adult classified sites as "Interessant" / "Besucht" and adds houses as searches – with the Home Assistant integration P6 Companion, or on its own.
 // @author       Schimmelreiter
 // @license      MIT
@@ -579,6 +579,100 @@
     koerbchen: (n) => 'ABCDEFGHIJK'[Number(n) - 1] || n,
     konfektion: (n) => (Number(n) > 0 ? String(28 + 2 * Number(n)) : n),
   };
+  // Ranges: a checked range is sent with <name>_auswahl=1 (6profis ignores it otherwise), an unchecked one is dropped.
+  const SIXP_BEREICHE = [
+    { name: 'alter', label: 'Alter', min: 18, max: 70, einheit: 'Jahre' },
+    { name: 'groesse', label: 'Größe', min: 140, max: 200, einheit: 'cm' },
+    { name: 'koerbchen', label: 'Körbchen', min: 1, max: 11, wert: SIXP.koerbchen },
+    { name: 'konfektion', label: 'Konfektion', min: 1, max: 16, wert: SIXP.konfektion },
+  ];
+  // the search address from the panel's values (page number dropped)
+  function sixprofisUrl(form, href = location.href) {
+    const u = new URL(href);
+    u.searchParams.delete('page');
+    for (const b of SIXP_BEREICHE) {
+      for (const k of ['_auswahl', '_von', '_bis']) u.searchParams.delete(b.name + k);
+      if (!form[b.name] || !form[b.name].an) continue;
+      const lo = Math.min(form[b.name].von, form[b.name].bis), hi = Math.max(form[b.name].von, form[b.name].bis);
+      u.searchParams.set(b.name + '_auswahl', '1');
+      u.searchParams.set(b.name + '_von', String(lo));
+      u.searchParams.set(b.name + '_bis', String(hi));
+    }
+    if (form.inra != null) u.searchParams.set('inra', form.inra);
+    if (form.haty) {
+      for (const k of Object.keys(SIXP.haty)) {
+        if (form.haty.includes(k)) u.searchParams.set('haty_' + k, '1'); else u.searchParams.delete('haty_' + k);
+      }
+    }
+    return u.href;
+  }
+  // "Filter anwenden": a P6 search with the old address moves to the new one (same name), then the page loads it
+  async function sixprofisApply(form) {
+    const old = pageUrl();
+    const neu = sixprofisUrl(form);
+    if (gm('p6c_ha', '')) {
+      try {
+        const st = (await ha({ kind: 'status', urls: [old] })).results[old];
+        if (st && st.search && sixprofisUrl(form, old) !== old) {
+          await ha({ kind: 'search', url: old, action: 'remove' });
+          await ha({ kind: 'search', url: sixprofisUrl(form, old), name: st.search, action: 'add' });
+        }
+      } catch (e) { toast(e.message); }
+    }
+    (window.p6cGo || ((u) => location.assign(u)))(neu); // p6cGo: test hook
+  }
+  function sixprofisPanel() {
+    const q = new URLSearchParams(location.search);
+    const css = 'margin:2px 4px;padding:2px 4px;border-radius:6px;border:1px solid #777;background:#222;color:#eee';
+    const rows = [];
+    const read = {};
+    for (const b of SIXP_BEREICHE) {
+      const has = q.get(b.name + '_von') || q.get(b.name + '_bis');
+      const an = el('input', { type: 'checkbox', 'data-p6c': b.name + '_an' });
+      an.checked = !!has;
+      const pick = (key, dflt) => {
+        const v = Number(q.get(b.name + key)) || dflt;
+        if (b.wert) {
+          const s = el('select', { style: css, 'data-p6c': b.name + key });
+          for (let n = b.min; n <= b.max; n++) s.append(el('option', { value: String(n), text: b.wert(n) }));
+          s.value = String(Math.min(b.max, Math.max(b.min, v)));
+          return s;
+        }
+        const inp = el('input', { type: 'number', min: String(b.min), max: String(b.max), style: css + ';width:5em', 'data-p6c': b.name + key });
+        inp.value = String(v);
+        return inp;
+      };
+      const von = pick('_von', b.min), bis = pick('_bis', b.max);
+      read[b.name] = () => ({ an: an.checked, von: Number(von.value), bis: Number(bis.value) });
+      rows.push(el('label', { style: 'display:flex;align-items:center;gap:4px;margin:2px 0' }, an, el('span', { text: b.label, style: 'min-width:6.5em' }),
+        von, el('span', { text: '–' }), bis, b.einheit ? el('span', { text: b.einheit }) : null));
+    }
+    const inra = el('select', { style: css, 'data-p6c': 'inra' });
+    inra.append(el('option', { value: '-1', text: 'egal' }));
+    for (const [k, v] of Object.entries(SIXP.inra)) inra.append(el('option', { value: k, text: v }));
+    inra.value = q.get('inra') ?? '-1';
+    rows.push(el('label', { style: 'display:flex;align-items:center;gap:4px;margin:2px 0' }, el('span', { text: 'Intimrasur', style: 'min-width:8em' }), inra));
+    const haty = Object.entries(SIXP.haty).map(([k, v]) => {
+      const c = el('input', { type: 'checkbox', value: k, 'data-p6c': 'haty_' + k });
+      c.checked = q.get('haty_' + k) === '1';
+      return el('label', { style: 'margin-right:8px' }, c, ' ' + v);
+    });
+    rows.push(el('div', {}, el('span', { text: 'Hauttyp: ', style: 'display:inline-block;min-width:8em' }), ...haty));
+    const apply = el('button', {
+      type: 'button', id: 'p6c-anwenden', text: 'Filter anwenden',
+      style: 'margin-top:6px;padding:4px 14px;border-radius:14px;border:0;background:#d81b60;color:#fff;cursor:pointer',
+      onclick: () => {
+        const form = { inra: inra.value, haty: haty.map((l) => l.querySelector('input')).filter((c) => c.checked).map((c) => c.value) };
+        for (const b of SIXP_BEREICHE) form[b.name] = read[b.name]();
+        sixprofisApply(form);
+      },
+    });
+    // class search_switch: 6profis' own "Filter" button shows and hides it together with its filters
+    const offen = !!document.querySelector('.suche_top a.suche_top_current');
+    return el('div', { id: 'p6c-filter', class: 'search_switch',
+      style: `display:${offen ? 'block' : 'none'};margin:6px 0;padding:8px;border:1px solid #d81b60;border-radius:10px;font-size:13px` },
+      ...rows, el('div', {}, apply));
+  }
   function sixprofisFilters() {
     const q = new URLSearchParams(location.search);
     const chips = [];
@@ -605,16 +699,15 @@
     const bar = document.querySelector('section.search_chips');
     if (!bar || document.getElementById('p6c-chips')) return;
     const chips = sixprofisFilters();
-    if (!chips.length) return;
     const wrap = el('div', { id: 'p6c-chips', style: 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0' });
     for (const c of chips) {
       wrap.append(el('span', {
-        text: c.text, title: c.aktiv ? '' : 'Steht in der Adresse, wirkt aber nicht (6profis braucht dafür <feld>_auswahl=1)',
+        text: c.text, title: c.aktiv ? '' : 'Steht in der Adresse, wirkt aber nicht: unter „Filter“ prüfen und mit „Filter anwenden“ übernehmen',
         style: `display:inline-block;padding:3px 10px;border-radius:14px;font-size:13px;border:1px solid ${c.aktiv ? '#d81b60' : '#777'};`
           + `color:${c.aktiv ? '#fff' : '#999'};background:${c.aktiv ? '#d81b60' : 'transparent'};${c.aktiv ? '' : 'text-decoration:line-through;'}`,
       }));
     }
-    bar.prepend(wrap);
+    bar.prepend(wrap, sixprofisPanel());
   }
   async function toggleSearch() {
     try {

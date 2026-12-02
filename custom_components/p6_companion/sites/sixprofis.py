@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from typing import TYPE_CHECKING
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
 from ..schema import CATEGORY_ORDER, SIXPROFIS_CATALOG, SIXPROFIS_LABELS, ListingItem, Profile, canonical_category, norm_value
 from ..textutil import clean, period_from_title, section, strip_tags, to_km, kontakte
@@ -312,6 +312,26 @@ def is_club_url(url: str) -> bool:
     return not PROFILE_RE.search(path) and not path.startswith("/__")
 
 
+
+RANGES = ("alter", "groesse", "koerbchen", "konfektion")
+
+
+def auswahl_url(url: str) -> str:
+    """Add <name>_auswahl=1 for each range in a search address; 6profis ignores a range without it
+    (addresses saved from the old detail search lack it)."""
+    parts = urlparse(url)
+    if not parts.path.endswith("__dein-suchergebnis.php"):
+        return url
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    have = {k: v for k, v in query}
+    extra = [(f"{n}_auswahl", "1") for n in RANGES
+             if (have.get(f"{n}_von") or have.get(f"{n}_bis")) and have.get(f"{n}_auswahl") != "1"]
+    if not extra:
+        return url
+    query = [(k, v) for k, v in query if k not in {e[0] for e in extra}] + extra
+    return urlunparse(parts._replace(query=urlencode(query)))
+
+
 class SixProfis:
     """Fetch side of 6profis.de."""
 
@@ -324,6 +344,7 @@ class SixProfis:
         """Return (items, complete). complete=False if paging stopped early on errors."""
         if is_house_url(url):
             return await self._house_listing(url)
+        url = auswahl_url(url)
         html = await self.fetcher.get_text(SITE, url)
         items = parse_tiles(html)
         if is_club_url(url):
