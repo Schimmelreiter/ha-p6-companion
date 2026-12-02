@@ -17,12 +17,12 @@ from urllib.parse import parse_qsl, urlparse
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 import aiohttp
 
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
@@ -201,6 +201,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.search_state = self.db["searches"]
         self._remap_unmapped()  # stored profiles follow the current mapping files
         self._unsub_tick = async_track_time_interval(self.hass, self._profile_tick, PROFILE_TICK)
+        self._schedule_purge(60)
 
     @callback
     def _cookies_renewed(self, site: str, names: list[str]) -> None:
@@ -226,6 +227,9 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self._schedule_save()
 
     async def async_shutdown(self) -> None:
+        if getattr(self, "_purge_unsub", None):
+            self._purge_unsub()
+            self._purge_unsub = None
         if self._unsub_tick:
             self._unsub_tick()
         if self._profile_task and not self._profile_task.done():
@@ -554,9 +558,60 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         device = self._device(reg, uid)
         if device:
             reg.async_remove_device(device.id)
+            self._schedule_purge(30)  # the entities go with the device (event): their tombstones afterwards
         folder = self.image_dir / uid
         self.hass.async_add_executor_job(shutil.rmtree, folder, True)
         _LOGGER.debug("Model %s (%s) entfernt", uid, rec.get("name"))
+
+    @callback
+    def _schedule_purge(self, delay: float) -> None:
+        if getattr(self, "_purge_unsub", None):
+            return
+        self._purge_unsub = async_call_later(self.hass, delay, self._purge_tombstones)
+
+    @callback
+    def _purge_tombstones(self, _now: datetime | None = None) -> None:
+        """2.12.1: Home Assistant keeps every removed entity and device as a "deleted" entry, and never drops
+        them while the integration is set up – with models coming and going the registries grow without
+        end. Deleted entries of models that are gone are dropped. There is no public API for this: on any
+        surprise nothing is changed."""
+        unsub, self._purge_unsub = getattr(self, "_purge_unsub", None), None
+        if unsub and _now is None:  # called directly: the planned run is not needed any more
+            unsub()
+        entry_id = self.config_entry.entry_id
+        prefix = f"{entry_id}_"
+
+        def gone(uid: str | None) -> bool:
+            return bool(uid and re.fullmatch(r"M\d+", uid)) and uid not in self.models
+
+        ents = devs = 0
+        try:
+            ent_reg = er.async_get(self.hass)
+            for key, e in list(ent_reg.deleted_entities.items()):
+                if (e.platform == DOMAIN and e.config_entry_id == entry_id and str(e.unique_id).startswith(prefix)
+                        and gone(str(e.unique_id)[len(prefix):].split("_", 1)[0])):
+                    ent_reg.deleted_entities.pop(key)
+                    ents += 1
+            if ents:
+                ent_reg.async_schedule_save()
+            dev_reg = dr.async_get(self.hass)
+            deleted = getattr(dev_reg, "_deleted_devices", None)
+            if deleted is not None:
+                for did, d in list(deleted.items()):
+                    uids = [i[1] for i in d.identifiers if i[0] == DOMAIN]
+                    # newer HA: config_entry_id (one entry per device), older: config_entries
+                    mine = (d.config_entry_id == entry_id if hasattr(d, "config_entry_id")
+                            else entry_id in (d.config_entries or ()))
+                    if uids and mine and all(gone(u) for u in uids):
+                        del deleted[did]
+                        devs += 1
+                if devs:
+                    dev_reg.async_schedule_save()
+        except Exception as err:  # noqa: BLE001 - internals of Home Assistant changed: leave them alone
+            _LOGGER.debug("Gelöschte Registereinträge nicht aufgeräumt: %s", err)
+            return
+        if ents or devs:
+            _LOGGER.debug("Gelöschte Registereinträge entfernt: %s Entitäten, %s Geräte", ents, devs)
 
     # --------------------------------------------------------------- profiles
     @callback
