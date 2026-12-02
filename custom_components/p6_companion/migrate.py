@@ -12,6 +12,7 @@ Before anything else is loaded, async_takeover moves everything over:
 
 from __future__ import annotations
 
+import inspect
 import logging
 import shutil
 from pathlib import Path
@@ -131,20 +132,10 @@ async def async_takeover(hass: HomeAssistant, entry: ConfigEntry) -> None:
     copied = await hass.async_add_executor_job(
         _copy_folder, Path(hass.config.path(old_domain)), Path(hass.config.path(DOMAIN)))
 
-    # devices
-    dev_reg = dr.async_get(hass)
-    for dev in dr.async_entries_for_config_entry(dev_reg, old_id):
-        idents = {(DOMAIN if d == old_domain else d, new_identifier(i, old_id, entry.entry_id, subs) if d == old_domain else i)
-                  for d, i in dev.identifiers}
-        old_subs = dev.config_entries_subentries.get(old_id) or {None}
-        new_sub = next((subs[s] for s in old_subs if s in subs), None)
-        dev_reg.async_update_device(dev.id, new_identifiers=idents, add_config_entry_id=entry.entry_id,
-                                    add_config_subentry_id=new_sub)
-    old_devices = [d.id for d in dr.async_entries_for_config_entry(dev_reg, old_id)]
-
-    # entities
+    # entities first: moving or leaving a device would take entities still linked to the old entry along
     ent_reg = er.async_get(hass)
-    restored = restore_state.async_get(hass).last_states
+    rs = restore_state.async_get(hass)
+    restored = getattr(rs, "last_states", None)  # older Home Assistant: by entity id (newer: by registry id)
     moved = renamed = 0
     for ent in er.async_entries_for_config_entry(ent_reg, old_id):
         ent_reg.async_update_entity_platform(
@@ -156,13 +147,26 @@ async def async_takeover(hass: HomeAssistant, entry: ConfigEntry) -> None:
             new_eid = ent.entity_id.replace(old_domain, DOMAIN)
             if ent_reg.async_get(new_eid) is None:
                 ent_reg.async_update_entity(ent.entity_id, new_entity_id=new_eid)
-                if ent.entity_id in restored:
+                if isinstance(restored, dict) and ent.entity_id in restored:
                     restored[new_eid] = restored[ent.entity_id]
                 renamed += 1
 
-    # only now: removing the old entry from a device would remove its entities still linked to it
-    for dev_id in old_devices:
-        dev_reg.async_update_device(dev_id, remove_config_entry_id=old_id)
+    # devices: identifiers of the new domain, then over to the new entry
+    dev_reg = dr.async_get(hass)
+    single = "new_config_entry_id" in inspect.signature(dev_reg.async_update_device).parameters
+    for dev in dr.async_entries_for_config_entry(dev_reg, old_id):
+        idents = {(DOMAIN if d == old_domain else d, new_identifier(i, old_id, entry.entry_id, subs) if d == old_domain else i)
+                  for d, i in dev.identifiers}
+        if single:
+            old_sub = getattr(dev, "config_subentry_id", None)
+            dev_reg.async_update_device(dev.id, new_identifiers=idents, new_config_entry_id=entry.entry_id,
+                                        new_config_subentry_id=subs.get(old_sub) if old_sub else None)
+        else:
+            old_subs = dev.config_entries_subentries.get(old_id) or {None}
+            new_sub = next((subs[s] for s in old_subs if s in subs), None)
+            dev_reg.async_update_device(dev.id, new_identifiers=idents, add_config_entry_id=entry.entry_id,
+                                        add_config_subentry_id=new_sub)
+            dev_reg.async_update_device(dev.id, remove_config_entry_id=old_id)
 
     hass.config_entries.async_update_entry(entry, data={k: v for k, v in entry.data.items() if k != KEY})
     await hass.config_entries.async_remove(old_id)
