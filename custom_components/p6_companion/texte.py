@@ -1,7 +1,7 @@
 """Display texts by key.
 
 The neutral defaults ship in data/texte.yaml. <config>/p6_companion/texte.yaml may override any key; it is
-never written by the integration. Texts may contain {placeholders} that the caller fills in.
+written by the integration only when the userscript uploads a file (the old one is kept as .sik). Texts may contain {placeholders} that the caller fills in.
 """
 
 from __future__ import annotations

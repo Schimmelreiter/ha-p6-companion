@@ -21,6 +21,7 @@ from .const import DOMAIN
 from .coordinator import P6CompanionCoordinator
 from .entity import hub_device
 from .migrate import async_takeover
+from .skript import async_register as async_register_script, ensure_secret
 from .telegram import Menue
 
 _LOGGER = logging.getLogger(__name__)
@@ -109,6 +110,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: P6CompanionConfigEntry) 
     coordinator.hub_device_id = hub.id
     _remove_obsolete_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    ensure_secret(hass, entry)  # before the update listener: creating the secret must not reload
+    async_register_script(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     menue = Menue(hass, coordinator)
     coordinator.menue = menue

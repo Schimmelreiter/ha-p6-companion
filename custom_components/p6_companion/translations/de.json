@@ -60,7 +60,8 @@
           "cookies_ladies": "Nötig: ladies.de zeigt sonst Cloudflare-Prüfungen (oder FlareSolverr eintragen). Mit Anmeldung auch die Bilder ab 18.",
           "cookies_erobella": "Nur nötig, wenn Bilder ohne Anmeldung verschwommen sind.",
           "cookies_eronity": "Nötig: die Mitgliedersuche geht nur angemeldet. Profile werden nie geöffnet (eroNity zeigt Besuche an), alle Angaben kommen aus der Suche."
-        }
+        },
+        "description": "Adresse für das P6-Userscript (geheim halten, sie enthält den Schlüssel):\n\n`{skript_adresse}`"
       },
       "vorlieben": {
         "title": "Nicht relevante Vorlieben",

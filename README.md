@@ -38,10 +38,25 @@ dann „P6 Companion“ installieren und unter Einstellungen → Geräte & Diens
 den Optionen ein (JSON-Export von „Edit Cookies“/„Cookie-Editor“, Cookie-Header oder cookies.txt); die Integration
 erneuert sie selbst.
 
+### Userscript
+
+`userscripts/p6-companion.user.js` (Tampermonkey, [installieren](https://raw.githubusercontent.com/Schimmelreiter/ha-p6-companion/main/userscripts/p6-companion.user.js)):
+auf Profilseiten von kaufmich, 6profis, kinky, ladies, erobella und eroNity ein Kasten mit **Interessant**, **Besucht …**
+(Datum und Notiz) und **Kommentar**; auf Haus-Seiten (erobella `/bordell/…`, ladies Bordelle/Laufhäuser, 6profis-Haus-Seiten)
+„Als Suche aufnehmen/entfernen“.
+
+- Mit Home Assistant: Adresse aus den Optionen der Integration im Tampermonkey-Menü eintragen („Home-Assistant-Adresse …“).
+  Alles geht verschlüsselt an die Integration; Texte (`texte.yaml`) und Ersetzungen kommen von dort.
+- Ohne Home Assistant: die Markierungen bleiben im Browser; Texte und Ersetzungen lädt man über das Tampermonkey-Menü.
+  Die zuletzt geladenen gelten: eine im Skript geladene Datei geht auch an Home Assistant (die alte Datei bleibt als `.sik`).
+- eroNity: der Kasten steht unter dem Fickliste-Kasten des Swinger Companion; von P6 markierte Profile sind dort im
+  Opa-Schutz geschützt (Grund „P6“), und beim Markieren in einer Liste fragt das jeweils andere Skript, ob die Person
+  aus seiner Liste soll.
+
 ### Eigene Texte und Ersetzungen
 
 Alle Texte haben neutrale Vorgaben (`custom_components/p6_companion/data/texte.yaml`). Eigene Wörter gehören in
-den Ordner `<config>/p6_companion/`. Diese Dateien werden von der Integration **nie** verändert:
+den Ordner `<config>/p6_companion/`. Die Integration verändert sie nur, wenn man im Userscript eine Datei lädt (die alte bleibt als `.sik`):
 
 | Datei | Wirkung |
 |---|---|
@@ -58,6 +73,7 @@ Nach dem Ändern: Dienst `p6_companion.reload_mappings` (Name und Telegram-Befeh
 pytest
 python3 tools/check_local_texts.py <Ordner mit den eigenen Dateien>   # vor jedem Push
 python3 tools/icons/gen_icons.py --write [<Pfad zu sc-icons.js>]       # Icons neu erzeugen
+node tests/js/p6-userscript.test.mjs                                   # Userscript (braucht jsdom, js-yaml)
 ```
 
 `check_local_texts.py` bricht ab, wenn ein Text aus den eigenen Dateien im Repository steht. Die Texte selbst gibt es
@@ -97,10 +113,24 @@ HACS → Custom repositories → `https://github.com/Schimmelreiter/ha-p6-compan
 "P6 Companion" and add it under Settings → Devices & services. Login cookies go into the options (JSON export of
 "Edit Cookies"/"Cookie-Editor", a cookie header or cookies.txt); the integration renews them itself.
 
+### Userscript
+
+`userscripts/p6-companion.user.js` (Tampermonkey, [install](https://raw.githubusercontent.com/Schimmelreiter/ha-p6-companion/main/userscripts/p6-companion.user.js)):
+on profile pages of kaufmich, 6profis, kinky, ladies, erobella and eroNity a box with **Interessant**, **Besucht …**
+(date and note) and **Kommentar**; on house pages (erobella `/bordell/…`, ladies brothels, 6profis house sites)
+"add/remove as search".
+
+- With Home Assistant: enter the address from the integration's options in the Tampermonkey menu ("Home-Assistant-Adresse …").
+  Everything goes encrypted to the integration; texts (`texte.yaml`) and replacements come from there.
+- Without Home Assistant: the marks stay in the browser; texts and replacements are loaded through the Tampermonkey menu.
+  The last loaded ones win: a file loaded in the script is also passed to Home Assistant (the old file is kept as `.sik`).
+- eroNity: the box sits below the Fickliste box of the Swinger Companion; profiles marked in P6 are protected there by the
+  Opa-Schutz (reason "P6"), and when a person is marked in one list the other script asks whether to take her off its list.
+
 ### Own texts and replacements
 
 All texts have neutral defaults (`custom_components/p6_companion/data/texte.yaml`). Own words go into the folder
-`<config>/p6_companion/`. The integration **never** changes these files:
+`<config>/p6_companion/`. The integration changes them only when a file is loaded in the userscript (the old one is kept as `.sik`):
 
 | File | Effect |
 |---|---|
@@ -117,6 +147,7 @@ After a change: service `p6_companion.reload_mappings` (name and Telegram comman
 pytest
 python3 tools/check_local_texts.py <folder with the own files>   # before every push
 python3 tools/icons/gen_icons.py --write [<path to sc-icons.js>]  # rebuild the icons
+node tests/js/p6-userscript.test.mjs                              # userscript (needs jsdom, js-yaml)
 ```
 
 `check_local_texts.py` fails when a text of the own files is in the repository. It never prints the texts themselves.

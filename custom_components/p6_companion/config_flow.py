@@ -202,7 +202,11 @@ class P6CompanionOptionsFlow(OptionsFlow):
             vol.Optional(OPT_USER_AGENT, description={"suggested_value": opts.get(OPT_USER_AGENT) or None}): TextSelector(),
             **{vol.Optional(f"cookies_{site}"): TextSelector(TextSelectorConfig(multiline=True)) for site in COOKIE_SITES},
         })
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        from .skript import CONF_WEBHOOK_ID, script_address
+
+        address = script_address(self.hass, self.config_entry) if self.config_entry.data.get(CONF_WEBHOOK_ID) else "–"
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors,
+                                    description_placeholders={"skript_adresse": address})
 
     async def async_step_vorlieben(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         _, repl = self._ctx()

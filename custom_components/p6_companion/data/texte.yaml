@@ -46,3 +46,18 @@ tagebuch:
   blatt: Tagebuch
   einzahl: Model
   mehrzahl: Models
+
+# Userscript (Knöpfe und Hinweise)
+skript:
+  interessant: "Interessant"
+  besucht_knopf: "Besucht …"
+  kommentar: "Kommentar"
+  unbekannt: "Noch nicht erfasst"
+  suche_aufnehmen: "Als Suche aufnehmen"
+  suche_entfernen: "Suche entfernen"
+  suche_ist: "Suche „{name}“"
+  datum_frage: "Datum des Besuchs"
+  notiz_frage: "Notiz (optional)"
+  speichern: "Speichern"
+  abbrechen: "Abbrechen"
+  ohne_ha: "ohne Home Assistant"

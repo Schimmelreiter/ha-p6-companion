@@ -10,12 +10,13 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "http"
+    "http",
+    "webhook"
   ],
   "documentation": "https://github.com/Schimmelreiter/ha-p6-companion",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Schimmelreiter/ha-p6-companion/issues",
   "requirements": [],
-  "version": "2.6.1"
+  "version": "2.7.0"
 }

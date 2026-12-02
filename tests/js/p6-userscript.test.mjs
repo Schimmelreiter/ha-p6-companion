@@ -1,0 +1,156 @@
+// Run: npm i jsdom js-yaml@4.1.0 && node tests/js/p6-userscript.test.mjs
+// Mock test of userscripts/p6-companion.user.js in jsdom: local mode, Home Assistant mode (fake encrypted webhook),
+// house search, texts (HA first, file upload goes to HA), eroNity events.
+import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import jsyaml from 'js-yaml';
+import assert from 'node:assert/strict';
+
+const SRC = fs.readFileSync(new URL('../../userscripts/p6-companion.user.js', import.meta.url), 'utf8');
+const KEY = crypto.randomBytes(32);
+const KEY_B64U = KEY.toString('base64url');
+const HA = `https://ha.example/api/webhook/abc123#${KEY_B64U}`;
+
+function fakeHa(db) {
+  const dec = (body) => {
+    const iv = Buffer.from(body.iv, 'base64'); const data = Buffer.from(body.data, 'base64');
+    const d = crypto.createDecipheriv('aes-256-gcm', KEY, iv); d.setAuthTag(data.subarray(-16));
+    return JSON.parse(Buffer.concat([d.update(data.subarray(0, -16)), d.final()]).toString());
+  };
+  const enc = (obj) => {
+    const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', KEY, iv);
+    const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]);
+    return { v: 1, iv: iv.toString('base64'), data: ct.toString('base64') };
+  };
+  return (req) => {
+    const p = dec(JSON.parse(req.data));
+    db.calls.push(p.kind);
+    assert.equal(p.format, 'p6-companion');
+    let ans;
+    const st = (u) => db.models[u] ? { known: true, ...db.models[u], search: db.searches[u] || null } : { known: false, search: db.searches[u] || null };
+    if (p.kind === 'status') ans = { results: Object.fromEntries(p.urls.map((u) => [u, st(u)])) };
+    else if (p.kind === 'set') { db.models[p.url] = { ...(db.models[p.url] || { interessant: false, besucht: false }), ...Object.fromEntries(Object.entries(p).filter(([k]) => ['interessant', 'besucht', 'besucht_am', 'kommentar'].includes(k))) }; ans = { result: st(p.url) }; }
+    else if (p.kind === 'search') { if (p.action === 'add') db.searches[p.url] = p.name; else delete db.searches[p.url]; ans = { result: { known: false, search: db.searches[p.url] || null } }; }
+    else if (p.kind === 'texts_get') ans = { stand: db.textStand, texte: db.texte, ersetzungen: null };
+    else if (p.kind === 'texts_put') { db.texte = p.texte || db.texte; db.textStand = Math.floor(Date.now() / 1000) + 1; ans = { stand: db.textStand }; }
+    setTimeout(() => req.onload({ status: 200, responseText: JSON.stringify(enc({ ok: true, ...ans })) }), 0);
+  };
+}
+
+async function page(url, html, { store = {}, ha = null, prompts = [], confirms = [] } = {}) {
+  const dom = new JSDOM(html, { url, runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window;
+  const menu = {};
+  Object.assign(w, {
+    jsyaml, crypto: globalThis.crypto, TextEncoder, TextDecoder,
+    GM_getValue: (k) => store[k], GM_setValue: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); },
+    GM_registerMenuCommand: (n, f) => { menu[n] = f; },
+    GM_xmlhttpRequest: (req) => { if (!ha) return req.onerror(); ha(req); },
+    prompt: () => prompts.shift() ?? null, confirm: () => confirms.shift() ?? false, alert: () => {},
+  });
+  Object.defineProperty(w, 'crypto', { value: globalThis.crypto, configurable: true });
+  w.eval(SRC);
+  await new Promise((r) => setTimeout(r, 60));
+  return { w, d: w.document, store, menu };
+}
+const tick = () => new Promise((r) => setTimeout(r, 40));
+const box = (d) => d.getElementById('p6c-box');
+const btn = (d, t) => [...box(d).querySelectorAll('button')].find((b) => b.textContent.includes(t));
+
+const LADIES = 'https://www.ladies.de/sex-anzeigen/huren-hostessen/musterstadt-bella-22222222';
+const PROFILE_HTML = '<html><head><title>x</title></head><body><h1>Bella</h1></body></html>';
+
+// 1) local mode (no Home Assistant): mark, visit dialog, comment
+{
+  const { d, store, w } = await page(LADIES, PROFILE_HTML, { prompts: ['sehr nett'] });
+  assert.ok(box(d), 'badge shown');
+  assert.match(box(d).textContent, /ohne Home Assistant/);
+  assert.match(box(d).textContent, /Noch nicht erfasst/);
+  btn(d, 'Interessant').click(); await tick();
+  assert.equal(store.p6c_local['https://ladies.de/sex-anzeigen/huren-hostessen/musterstadt-bella-22222222'].interessant, true);
+  btn(d, 'Besucht').click(); await tick();
+  const dlg = d.getElementById('p6c-dlg');
+  dlg.querySelector('input[type=date]').value = '2026-11-30';
+  dlg.querySelector('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+  const r = Object.values(store.p6c_local)[0];
+  assert.deepEqual([r.besucht, r.besucht_am, r.name], [true, '2026-11-30', 'Bella']);
+  assert.match(box(d).textContent, /besucht am 30\.11\.2026/);
+  btn(d, 'Kommentar').click(); await tick();
+  assert.equal(Object.values(store.p6c_local)[0].kommentar, 'sehr nett');
+  console.log('ok local mode');
+}
+
+// 2) Home Assistant mode: status from HA, marking goes to HA, texts come from HA
+{
+  const db = { models: {}, searches: {}, calls: [], texte: 'skript:\n  interessant: Will ich\n', textStand: 1000 };
+  const { d, store } = await page(LADIES, PROFILE_HTML, { store: { p6c_ha: HA }, ha: fakeHa(db) });
+  await tick();
+  await tick(); await tick();
+  assert.ok(db.calls.includes('status') && db.calls.includes('texts_get'), db.calls.join() + ' | ' + (box(d)||{}).textContent);
+  assert.ok(btn(d, 'Will ich'), 'button text from the texts of Home Assistant');
+  btn(d, 'Will ich').click(); await tick();
+  assert.equal(db.models[LADIES].interessant, true);
+  assert.equal(store.p6c_local, undefined, 'nothing stored locally with Home Assistant');
+  console.log('ok ha mode');
+}
+
+// 3) house page: add / remove as search
+{
+  const db = { models: {}, searches: {}, calls: [], texte: null, textStand: 0 };
+  const HOUSE = 'https://erobella.com/bordell/deutschland/haus-am-see/';
+  const { d } = await page(HOUSE, '<html><body><h1>Haus am See</h1></body></html>', { store: { p6c_ha: HA }, ha: fakeHa(db) });
+  btn(d, 'Als Suche aufnehmen').click(); await tick();
+  assert.equal(db.searches[HOUSE], 'Haus am See');
+  assert.match(box(d).textContent, /Suche „Haus am See“/);
+  btn(d, 'Suche entfernen').click(); await tick();
+  assert.deepEqual(db.searches, {});
+  console.log('ok house search');
+}
+
+// 4) file upload (fallback) is passed to Home Assistant and wins
+{
+  const db = { models: {}, searches: {}, calls: [], texte: 'skript:\n  interessant: Alt\n', textStand: 1000 };
+  const { d, menu, w, store } = await page(LADIES, PROFILE_HTML, { store: { p6c_ha: HA }, ha: fakeHa(db) });
+  await tick();
+  // simulate the file picker
+  const origCreate = d.createElement.bind(d);
+  d.createElement = (tag) => {
+    const e = origCreate(tag);
+    if (tag === 'input') e.click = () => {
+      Object.defineProperty(e, 'files', { value: [{ name: 'texte.yaml', text: async () => 'skript:\n  interessant: Neu\n' }] });
+      e.dispatchEvent(new w.Event('change'));
+    };
+    return e;
+  };
+  menu['Texte laden (texte.yaml) …'](); await tick(); await tick();
+  assert.match(db.texte, /Neu/);
+  assert.ok(btn(d, 'Neu'), 'new texts in use');
+  assert.equal(store.p6c_texts.pending, false);
+  console.log('ok texts upload');
+}
+
+// 5) eroNity: inline after the Swinger Companion box, nick list for the Opa-Schutz, events both ways
+{
+  const db = { models: {}, searches: {}, calls: [], texte: null, textStand: 0 };
+  const html = '<html><body><div class="content_box"><h3>Anna_1</h3><div class="ern-fl-profil">SC</div></div></body></html>';
+  const URL = 'https://www.eronity.com/profil.php?n=Anna_1';
+  const { d, w } = await page(URL, html, { store: { p6c_ha: HA }, ha: fakeHa(db), confirms: [true] });
+  assert.equal(d.querySelector('.ern-fl-profil').nextElementSibling.id, 'p6c-box', 'inline after the SC box');
+  let seen = null;
+  d.addEventListener('p6c-markiert', (e) => { seen = JSON.parse(e.detail); });
+  btn(d, 'Interessant').click(); await tick();
+  assert.deepEqual(seen, { nick: 'Anna_1' });
+  assert.ok(JSON.parse(w.localStorage.getItem('p6c_nicks')).anna_1);
+  d.dispatchEvent(new w.CustomEvent('sc-fickliste', { detail: JSON.stringify({ nick: 'Anna_1', status: 'want' }) })); await tick();
+  assert.equal(db.models[URL].interessant, false, 'taken out after confirming');
+  assert.ok(!JSON.parse(w.localStorage.getItem('p6c_nicks')).anna_1);
+  console.log('ok eronity');
+}
+
+// 6) pages that are not profiles stay untouched
+{
+  const { d } = await page('https://www.ladies.de/aachen/sex-anzeigen/huren-hostessen', '<html><body></body></html>');
+  assert.equal(box(d), null);
+  console.log('ok no badge on lists');
+}
