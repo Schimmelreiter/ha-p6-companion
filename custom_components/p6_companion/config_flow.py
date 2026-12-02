@@ -67,9 +67,9 @@ from .const import (
 from .figur import DEFAULT_RANGES, LEVELS, UNUSED
 from .mapping import Replacements
 from .schema import CATEGORY_ORDER, FIELDS, SIXPROFIS_CATALOG, category_rank
-from .sites import erobella, kaufmich, kinky, ladies, sixprofis
+from .sites import erobella, eronity, kaufmich, kinky, ladies, sixprofis
 
-HOSTS = {"6profis": sixprofis.HOSTS, "kaufmich": kaufmich.HOSTS, "kinky": kinky.HOSTS, "ladies": ladies.HOSTS, "erobella": erobella.HOSTS}
+HOSTS = {"6profis": sixprofis.HOSTS, "kaufmich": kaufmich.HOSTS, "kinky": kinky.HOSTS, "ladies": ladies.HOSTS, "erobella": erobella.HOSTS, "eronity": eronity.HOSTS}
 
 
 def _num(lo: float, hi: float, step: float | str = 1, unit: str | None = None) -> NumberSelector:

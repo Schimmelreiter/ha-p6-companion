@@ -13,7 +13,7 @@ from pathlib import Path
 import secrets
 import shutil
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlparse
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -67,6 +67,7 @@ from .render import TABUS
 from .schema import FIELDS, SIXPROFIS_CATALOG, ListingItem, Profile, category_rank, norm_value
 from .sites.kaufmich import Kaufmich
 from .sites.erobella import Erobella
+from .sites.eronity import Eronity
 from .sites.kinky import Kinky
 from .sites.ladies import Ladies
 from .sites.sixprofis import SixProfis
@@ -143,6 +144,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             "kinky": Kinky(self.fetcher, self.maps),
             "ladies": Ladies(self.fetcher, self.maps),
             "erobella": Erobella(self.fetcher, self.maps),
+            "eronity": Eronity(self.fetcher, self.maps),
         }
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self.db: dict[str, Any] = {}
@@ -527,8 +529,11 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
 
     async def _fetch_profile(self, rec: dict[str, Any]) -> None:
         site = self.sites[rec["site"]]
-        prof: Profile = await site.profile(rec["url"], rec.get("site_key"))
+        prof: Profile | None = await site.profile(rec["url"], rec.get("site_key"))
         now = dt_util.utcnow()
+        if prof is None:  # nothing to load (eroNity: data only from the search) -> again with the next search
+            rec["next_profile_at"] = (now + timedelta(hours=1)).isoformat()
+            return
         if prof.gone:
             _LOGGER.debug("Profil %s nicht mehr vorhanden", rec["uid"])
             self._unlist(rec, now)
@@ -1075,6 +1080,9 @@ def site_of(url: str | None) -> tuple[str, str | None, str | None]:
     if host.endswith("kinky.nl"):
         m = re.search(r"/(\d{4,})", u.path)
         return "kinky", (m.group(1) if m else None), None
+    if host.endswith("eronity.com"):
+        q = dict(parse_qsl(u.query))
+        return "eronity", q.get("n"), q.get("n")
     if host.endswith("erobella.com"):
         return "erobella", None, None
     if host.endswith("ladies.de"):

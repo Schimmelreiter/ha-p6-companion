@@ -40,7 +40,8 @@
           "refresh_ladies": "ladies: Profile auffrischen alle",
           "cookies_ladies": "ladies.de: Cookies",
           "refresh_erobella": "erobella: Profile auffrischen alle",
-          "cookies_erobella": "erobella.com: Cookies"
+          "cookies_erobella": "erobella.com: Cookies",
+          "cookies_eronity": "eroNity: Cookies"
         },
         "data_description": {
           "refresh_6profis": "6profis-Profile werden einmal beim Auftauchen und einmal nach dieser Zeit geladen.",
@@ -57,7 +58,8 @@
           "cookies_kinky": "Wie bei kaufmich (z. B. für Cloudflare).",
           "cookies_6profis": "Wie bei kaufmich.",
           "cookies_ladies": "Nötig: ladies.de zeigt sonst Cloudflare-Prüfungen (oder FlareSolverr eintragen). Mit Anmeldung auch die Bilder ab 18.",
-          "cookies_erobella": "Nur nötig, wenn Bilder ohne Anmeldung verschwommen sind."
+          "cookies_erobella": "Nur nötig, wenn Bilder ohne Anmeldung verschwommen sind.",
+          "cookies_eronity": "Nötig: die Mitgliedersuche geht nur angemeldet. Profile werden nie geöffnet (eroNity zeigt Besuche an), alle Angaben kommen aus der Suche."
         }
       },
       "vorlieben": {
@@ -195,6 +197,15 @@
       },
       "anmeldung_erobella": {
         "name": "Anmeldung erobella.com",
+        "state": {
+          "keine": "keine Cookies",
+          "eingetragen": "eingetragen",
+          "angemeldet": "angemeldet",
+          "abgelaufen": "abgelaufen"
+        }
+      },
+      "anmeldung_eronity": {
+        "name": "Anmeldung eroNity",
         "state": {
           "keine": "keine Cookies",
           "eingetragen": "eingetragen",

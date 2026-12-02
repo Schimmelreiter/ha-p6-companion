@@ -29,6 +29,7 @@ REFERERS = {
     "kinky": "https://www.kinky.nl/",
     "ladies": "https://www.ladies.de/",
     "erobella": "https://erobella.com/",
+    "eronity": "https://www.eronity.com/",
     "geo": "",
 }
 TIMEOUT = aiohttp.ClientTimeout(total=45)
