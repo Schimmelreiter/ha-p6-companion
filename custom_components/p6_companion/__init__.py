@@ -122,7 +122,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: P6CompanionConfigEntry) 
     coordinator = P6CompanionCoordinator(hass, entry)
     await coordinator.async_load()
     entry.runtime_data = coordinator
-    hub = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **hub_device(entry))
+    reg, info = dr.async_get(hass), hub_device(entry)
+    if hasattr(reg, "async_get_or_create_from_info"):
+        # 2.12.6: device infos are dataclasses since Home Assistant 2026.12 (unpacking stops working in 2027.12)
+        hub = reg.async_get_or_create_from_info(config_entry_id=entry.entry_id, device_info=info)
+    else:
+        hub = reg.async_get_or_create(config_entry_id=entry.entry_id, **info)
     coordinator.hub_device_id = hub.id
     _remove_obsolete_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
