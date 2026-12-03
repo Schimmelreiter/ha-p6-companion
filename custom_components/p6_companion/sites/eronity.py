@@ -228,6 +228,12 @@ def _add_empfang(prof: Profile, maps: Mappings | None, text: str, cat: str, out:
             out.append(v)
 
 
+def is_start_page(html: str) -> bool:
+    """2.12.5: eroNity sometimes answers a link with the start page of the members' area (canonical
+    start.php?tar=<target>) instead of the page asked for."""
+    return bool(re.search(r'<link[^>]*rel="canonical"[^>]*href="[^"]*/start\.php\?tar=', html))
+
+
 def gallery_ids(html: str) -> list[str]:
     """Own galleries: on the profile page the section "angalleries", on amateurpics.php the gallery boxes."""
     i = html.find('id="angalleries"')
@@ -317,6 +323,9 @@ class Eronity:
             if status >= 400:
                 raise RuntimeError(f"eroNity: HTTP {status}")
             prof = parse_profile(html, self.maps)
+        if prof.gone and is_start_page(html):
+            # immer noch die Startseite: kein Hinweis auf ein gelöschtes Profil – beim nächsten Abruf wieder
+            raise RuntimeError("eroNity: Startseite statt Profil (nach mehreren Versuchen)")
         if prof.gone:
             _LOGGER.warning("eroNity %s: Seite ohne Profilangaben (%s Zeichen) – Profil weg", item_url, len(html))
             return prof

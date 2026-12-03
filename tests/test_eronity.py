@@ -238,3 +238,19 @@ def test_old_address_of_same_picture() -> None:
     rec = {"profile": {"bilder": ["https://www.eronity.com/content/amateur/nity/12345.jpg"]},
            "bilder_alt": ["https://www.eronity.com/content/amateur/nity/12345.jpg?valid=02"]}
     assert dedupe.site_images(rec) == ["https://www.eronity.com/content/amateur/nity/12345.jpg"]
+
+
+START = ('<html><head><link rel="canonical" href="https://www.eronity.com/start.php?tar=L3Rlc3QucGhw" /></head>'
+         "<a href='index.php?job=logout'>x</a><h1>CheckList</h1></html>")
+
+
+def test_start_page_is_no_deleted_profile() -> None:
+    """2.12.5: the members' start page instead of the profile, every time: an error, not "gone"."""
+    assert eronity.is_start_page(START) and not eronity.is_start_page(PROFILE)
+    f = FakeFetcher({"profil.php?n=Anna_1": START})
+    try:
+        asyncio.run(eronity.Eronity(f, Mappings(None)).profile(eronity.profile_url("Anna_1")))
+    except RuntimeError as err:
+        assert "Startseite" in str(err) and len(f.calls) == 1 + eronity.RETRIES
+    else:
+        raise AssertionError("start page taken for a deleted profile")
