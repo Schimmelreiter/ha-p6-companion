@@ -235,6 +235,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             self._unsub_tick()
         if self._profile_task and not self._profile_task.done():
             self._profile_task.cancel()
+        await self.fetcher.close_fs()
         await self._save()
         await super().async_shutdown()
 

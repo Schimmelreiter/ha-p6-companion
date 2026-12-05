@@ -34,6 +34,9 @@ REFERERS = {
 }
 TIMEOUT = aiohttp.ClientTimeout(total=45)
 FS_SESSION = "p6_companion"
+# FlareSolverr keeps the last page open in its browser; its scripts keep running and cost CPU.
+# Close the session once it has not been needed for this long (it is created again on demand).
+FS_IDLE_CLOSE = 300
 
 
 def _is_profile(url: str) -> bool:
@@ -78,6 +81,8 @@ class Fetcher:
         self._locks: dict[str, asyncio.Lock] = {}
         self._last: dict[str, float] = {}
         self._fs_ready = False
+        self._fs_busy = 0
+        self._fs_idle: asyncio.TimerHandle | None = None
         self.requests = 0
 
     def note_login(self, site: str, ok: bool) -> None:
@@ -142,6 +147,36 @@ class Fetcher:
     async def _fs(self, payload: dict[str, Any]) -> tuple[int, str]:
         if not self.flaresolverr:
             raise ChallengeError("Cloudflare-Prüfung und kein FlareSolverr eingerichtet")
+        self._fs_busy += 1
+        if self._fs_idle:
+            self._fs_idle.cancel()
+            self._fs_idle = None
+        try:
+            return await self._fs_request(payload)
+        finally:
+            self._fs_busy -= 1
+            if not self._fs_busy and self._fs_ready:
+                loop = asyncio.get_running_loop()
+                self._fs_idle = loop.call_later(FS_IDLE_CLOSE, lambda: loop.create_task(self.close_fs()))
+
+    async def close_fs(self) -> None:
+        """Close the FlareSolverr session (idle or on unload); a failure only costs a log line."""
+        if self._fs_idle:
+            self._fs_idle.cancel()
+            self._fs_idle = None
+        if self._fs_busy or not self._fs_ready or not self.flaresolverr:
+            return
+        self._fs_ready = False
+        try:
+            async with self.session.post(
+                f"{self.flaresolverr}/v1", json={"cmd": "sessions.destroy", "session": FS_SESSION},
+                timeout=aiohttp.ClientTimeout(total=30),
+            ) as resp:
+                await resp.read()
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            _LOGGER.debug("FlareSolverr-Sitzung nicht geschlossen: %s", err)
+
+    async def _fs_request(self, payload: dict[str, Any]) -> tuple[int, str]:
         if not self._fs_ready:
             try:
                 async with self.session.post(
