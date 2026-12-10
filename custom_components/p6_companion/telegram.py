@@ -276,7 +276,7 @@ class Menue:
     def _counts(self) -> dict[str, int]:
         models = self.c.models.values()
         return {
-            "auswahl": sum(1 for r in models if r.get("listed")),
+            "auswahl": sum(1 for r in models if r.get("listed") and not r.get("dublette_von")),
             "merk": len(self.merkliste()),
             "besucht": len(self.besucht()),
         }
@@ -305,7 +305,8 @@ class Menue:
         today = dt_util.now().date()
         out = []
         for rec in self.c.models.values():
-            if not rec.get("listed") or rec.get("besucht") or rec.get("uninteressant"):
+            # 2.12.8: the same model on several sites is sent once, as the dashboard shows it
+            if not rec.get("listed") or rec.get("besucht") or rec.get("uninteressant") or rec.get("dublette_von"):
                 continue
             view = self.c.view(rec)
             if view.get("ausgeschlossen") or not ranking.erfuellt(view, cond):
@@ -319,13 +320,15 @@ class Menue:
         return [(v, m, c) for v, m, c, _ in out]
 
     def merkliste(self) -> list[dict[str, Any]]:
-        recs = [r for r in self.c.models.values() if r.get("interessant") and not r.get("besucht") and not r.get("uninteressant")]
+        recs = [r for r in self.c.models.values()
+                if r.get("interessant") and not r.get("besucht") and not r.get("uninteressant") and not r.get("dublette_von")]
         views = [self.c.view(r) for r in recs]
         views.sort(key=lambda v: (v["status"] != "gelistet", v.get("distanz") is None, v.get("distanz") or 0))
         return views
 
     def besucht(self) -> list[dict[str, Any]]:
-        views = [self.c.view(r) for r in self.c.models.values() if r.get("besucht") and not r.get("uninteressant")]
+        views = [self.c.view(r) for r in self.c.models.values()
+                 if r.get("besucht") and not r.get("uninteressant") and not r.get("dublette_von")]
         views.sort(key=lambda v: v.get("besucht_am") or "", reverse=True)
         return views
 
