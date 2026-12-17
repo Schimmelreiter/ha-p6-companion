@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 import secrets
 import shutil
+import sqlite3
 from typing import Any
 from urllib.parse import parse_qsl, urlparse
 
@@ -28,6 +29,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from . import dedupe, figur, ranking, render
+from .ablage import Ablage, rows_of
 from .const import (
     OPT_USER_AGENT,
     CONF_LAT,
@@ -147,6 +149,10 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             "eronity": Eronity(self.fetcher, self.maps),
         }
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
+        # 2.13: SQLite instead of rewriting the whole JSON file (only changed models/keys are written)
+        self._ablage = Ablage(hass.config.path(DOMAIN, f"{entry.entry_id}.db"))
+        self._save_unsub = None
+        self._save_lock = asyncio.Lock()
         self.db: dict[str, Any] = {}
         self.filters: dict[str, Any] = {}
         self.selection: list[ranking.Match] = []
@@ -176,7 +182,13 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         await self.hass.async_add_executor_job(self.maps.reload)
         self.hidden_items = {self.norm_item(i) for i in self.hidden_items}
         self._own = await self.hass.async_add_executor_job(scan_own_images, self.own_dir)
-        self.db = await self._store.async_load() or {}
+        if await self.hass.async_add_executor_job(self._ablage.exists):
+            self.db = await self.hass.async_add_executor_job(self._ablage.load)
+        else:
+            self.db = await self._store.async_load() or {}
+            n = await self.hass.async_add_executor_job(self._ablage.save, rows_of(self.db), True)
+            await self.hass.async_add_executor_job(self._ablage.checkpoint)
+            _LOGGER.info("Datenbank nach SQLite umgezogen (%d Zeilen); die bisherige Datei bleibt als Sicherung", n)
         self.db.setdefault("next_uid", 1)
         self.db.setdefault("models", {})
         self.db.setdefault("index", {})
@@ -237,16 +249,32 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
             self._profile_task.cancel()
         await self.fetcher.close_fs()
         await self._save()
+        await self.hass.async_add_executor_job(self._ablage.close)
         await super().async_shutdown()
 
     async def _save(self) -> None:
-        await self._store.async_save(self.db)
-        self._dirty = False
+        if self._save_unsub:
+            self._save_unsub()
+            self._save_unsub = None
+        async with self._save_lock:
+            rows = rows_of(self.db)   # in the event loop: the database is changed there
+            self._dirty = False
+            try:
+                await self.hass.async_add_executor_job(self._ablage.save, rows)
+            except (sqlite3.Error, OSError) as err:
+                _LOGGER.error("P6-Datenbank: Speichern fehlgeschlagen (%s) – neuer Versuch", err)
+                self._schedule_save()
 
     @callback
     def _schedule_save(self) -> None:
+        """2.13: two seconds after a change (a save writes only the changed rows, in one transaction)."""
         self._dirty = True
-        self._store.async_delay_save(lambda: self.db, 15)
+        if self._save_unsub is None:
+            self._save_unsub = async_call_later(self.hass, 2, self._save_later)
+
+    async def _save_later(self, _now: Any) -> None:
+        self._save_unsub = None
+        await self._save()
 
     async def async_reload_mappings(self) -> None:
         await self.hass.async_add_executor_job(self.maps.reload)
