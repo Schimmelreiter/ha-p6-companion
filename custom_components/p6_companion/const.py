@@ -25,6 +25,7 @@ OPT_HIDDEN_CATS = "hidden_categories"
 OPT_HIDDEN_ITEMS = "hidden_items"  # ["Kategorie|Eintrag", ...]
 OPT_GENDER = "geschlecht"
 OPT_FIGUR = "figur_grenzen"
+OPT_GEWICHTUNG = "gewichtung"  # 2.14: {"plus2"|"plus3"|"minus2"|"minus3": ["Kategorie|Eintrag" | "feld=Wert", ...]}
 OPT_TG_ENTRY = "telegram_config_entry"  # Telegram bot of the menu (empty: the only one)
 OPT_TG_CHAT = "telegram_chat_id"  # chat of the menu (0: no menu)
 OPT_VORLIEBEN = "vorlieben_anzahl"  # number of Vorlieben filters (even, 2..20)  # {level: [bmi_from, bmi_to, konf_from, konf_to]}
@@ -47,6 +48,7 @@ DEFAULTS = {
     OPT_HIDDEN_ITEMS: [],
     OPT_GENDER: "Girl",
     OPT_FIGUR: {},
+    OPT_GEWICHTUNG: {},
     OPT_VORLIEBEN: 10,
     OPT_TG_ENTRY: "",
     OPT_TG_CHAT: 0,

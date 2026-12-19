@@ -291,8 +291,13 @@
       this.item = item;
       const st = hass.states[item.profil];
       const a = (st && st.attributes) || {};
-      const hint = item.exakt === false ? `⚠️ <b>${esc(item.treffer)}</b>`
-        + (item.fehlt ? ` – fehlt: ${esc(item.fehlt)}` : "") + (item.tabu ? ` – Tabu: ${esc(item.tabu)}` : "") : "";
+      const parts = [];
+      if (item.exakt === false) parts.push(`⚠️ <b>${esc(item.treffer)}</b>`
+        + (item.fehlt ? ` – fehlt: ${esc(item.fehlt)}` : "") + (item.tabu ? ` – Tabu: ${esc(item.tabu)}` : ""));
+      // 2.14: weighted features (bonus she has, penalty for what she lacks)
+      if (item.plus) parts.push(`⭐ ${esc(item.plus)}`);
+      if (item.minus) parts.push(`➖ ohne ${esc(item.minus)}`);
+      const hint = parts.join("<br>");
       if (this.hint.innerHTML !== hint) this.hint.innerHTML = hint;
       this.hint.classList.toggle("hidden", !hint);
       this.slides.setImages(item.bilder || a.bilder || []);

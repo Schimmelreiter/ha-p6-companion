@@ -70,6 +70,16 @@
       "figur": {
         "title": "Figur",
         "description": "Grenzen je Stufe. Reihenfolge: zuerst BMI aus Größe und Gewicht, dann die Angabe der Seite, zuletzt die Konfektion. Passt der BMI auf mehrere Stufen, entscheidet die Angabe der Seite. Leeres Feld = offen; sind beide Felder leer, wird die Stufe auf diesem Weg nicht ermittelt."
+      },
+      "gewichtung": {
+        "title": "Gewichtung",
+        "description": "Merkmale, die Models in der Suche nach vorne bringen. Bonus: +2 / +3 Punkte, wenn sie das Merkmal hat, sonst nichts. Abzug: −2 / −3 Punkte, wenn es ihr fehlt, sonst nichts. Ein Angebot, das sie als Tabu führt, gilt als fehlend. Ist ein gewichtetes Merkmal auch in der Suche gewählt, ersetzt die Gewichtung dessen normales +1/−1. Die Reihenfolge bestimmen allein die Punkte; Pflichtkriterien schließen weiterhin aus.",
+        "data": {
+          "plus2": "Zählt doppelt (+2, wenn vorhanden)",
+          "plus3": "Zählt dreifach (+3, wenn vorhanden)",
+          "minus2": "Doppelter Abzug (−2, wenn es fehlt)",
+          "minus3": "Dreifacher Abzug (−3, wenn es fehlt)"
+        }
       }
     },
     "error": {

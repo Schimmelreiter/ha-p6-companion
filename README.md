@@ -32,6 +32,7 @@ eroNity: Das Profilfoto schickt zusätzlich das Userscript, wenn Du das Profil s
 - je Model ein Gerät (M0001 …) mit Sedcard, Bildern, Kontakten, Schaltern **Interessant**, **Besucht** und **Uninteressant**, Datum des Besuchs
 - die Auswahl (Suche) zeigt nur noch offene Models: interessante und besuchte haben eigene Listen, uninteressante erscheinen nirgends mehr (Filter „Auch uninteressante“ holt sie in die Suche zurück)
 - Filter mit Pflicht-Schloss je Kriterium, Vorlieben, Figur-Stufen (BMI/Konfektion)
+- Gewichtung (Optionen, Schritt „Gewichtung“): Merkmale, die doppelt oder dreifach zählen (+2/+3, wenn sie das Merkmal hat), und Merkmale mit doppeltem oder dreifachem Abzug (−2/−3, wenn es ihr fehlt). Merkmale sind Angebote aus den Vorlieben oder Werte der Sedcard (z. B. Körperbehaarung). Die Reihenfolge der Suche bestimmen allein die Punkte; Pflichtkriterien schließen weiterhin aus. Die Karte zeigt gewichtete Treffer (⭐) und Fehlendes (➖).
 - Dashboard-Karte `custom:p6-companion-card` und Icons `p6:…` (werden von der Integration ausgeliefert, keine Ressource nötig)
 - Telegram-Menü (Befehl einstellbar, Standard `/p6`) mit Listen aus `menue.yaml`
 - optional: Frage nach einem Hausbesuch (Zone verlassen) mit Eintrag in eine Tagebuch-Tabelle (`.ods`)
@@ -122,6 +123,7 @@ eroNity: the userscript also sends the profile photo while you look at the profi
 - one device per model (M0001 …) with profile data, photos, contacts, switches **Interessant**, **Besucht** and **Uninteressant**, date of the visit
 - the selection (search) only shows open models: interesting and visited ones have their own lists, "Uninteressant" ones are shown nowhere (filter "Auch uninteressante" brings them back into the search)
 - filters with a "required" lock per criterion, preferences, body type levels (BMI/dress size)
+- weighting (options, step "Weighting"): features that count double or triple (+2/+3 if she has the feature) and features with a double or triple penalty (−2/−3 if she lacks it). Features are offers from the preferences or profile values (e.g. body hair). The points alone decide the order of the search; required criteria still exclude. The card shows weighted hits (⭐) and what is missing (➖).
 - dashboard card `custom:p6-companion-card` and icons `p6:…` (served by the integration, no resource needed)
 - Telegram menu (command configurable, default `/p6`) with lists from `menue.yaml`
 - optional: question about a visit (zone left) with an entry in a diary spreadsheet (`.ods`)

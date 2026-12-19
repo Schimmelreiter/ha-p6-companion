@@ -97,6 +97,9 @@ class SelectionSensor(HubEntity, SensorEntity):
                 "fehlt": ", ".join(missing_label(x) for x in m.missing if x not in m.tabus),
                 "tabu": ", ".join(missing_label(x) for x in m.tabus),
                 "punkte": m.score,
+                # 2.14: weighted features she has / lacks (options "Gewichtung")
+                "plus": ", ".join(self.coordinator.feature_label(x) for x in m.plus),
+                "minus": ", ".join(self.coordinator.feature_label(x) for x in m.minus),
             })
         filters = []
         for platform, key in FILTER_ORDER:

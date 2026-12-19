@@ -48,7 +48,55 @@ class Match:
     total: int
     missing: list[str]
     tabus: list[str] = field(default_factory=list)  # missing criteria the model even has as taboo
-    score: int = 0  # +1 per hit (+2 blank variant), -1 per missing criterion, -2 per taboo
+    score: int = 0  # +1 per hit (+2 blank variant), -1 per missing criterion, -2 per taboo, plus the weights
+    plus: list[str] = field(default_factory=list)  # weighted features she has (bonus lists)
+    minus: list[str] = field(default_factory=list)  # weighted features she lacks (penalty lists)
+
+
+# 2.14: weights from the options. A feature is "Kategorie|Eintrag" (offer) or "feld=Wert" (profile data).
+# Bonus lists: +2/+3 if she has it, nothing otherwise. Penalty lists: -2/-3 if she lacks it, nothing otherwise.
+WEIGHT_LISTS = {"plus2": 2, "plus3": 3, "minus2": -2, "minus3": -3}
+
+
+def weights(opts: dict[str, Any] | None) -> dict[str, int]:
+    """{feature: weight} from the four option lists; a feature in several lists keeps the strongest."""
+    out: dict[str, int] = {}
+    for key, w in WEIGHT_LISTS.items():
+        for feat in (opts or {}).get(key) or []:
+            if abs(w) > abs(out.get(feat, 0)):
+                out[feat] = w
+    return out
+
+
+def has_feature(view: dict[str, Any], feat: str) -> bool:
+    """Does the model have the feature? An offer she lists as taboo counts as not offered."""
+    if "|" in feat:
+        if feat in set(view.get("tabu_treffer") or ()):
+            return False
+        return _check("vorliebe_1", view, {"vorliebe_1": feat}) is True
+    key, _, want = feat.partition("=")
+    if not want:
+        return False
+    hits = (view.get("treffer") or {}).get(key)
+    if hits is not None:  # values with their umbrella terms (gruppen.yaml), lower case
+        return want.lower() in hits
+    value = (view.get("sedcard") or {}).get(key)
+    if isinstance(value, list):
+        return want.lower() in {str(v).lower() for v in value}
+    return value not in (None, "") and str(value).lower() == want.lower()
+
+
+def _criterion_feature(crit: str, f: dict[str, Any]) -> str | None:
+    """The feature an active search criterion asks for (to let its weight replace the +1/-1)."""
+    _, kind, key = CRITERIA[crit]
+    want = f.get(crit) or ANY
+    if want == ANY:
+        return None
+    if kind == "vorliebe":
+        return str(want)
+    if kind in ("eq", "in") and key:
+        return f"{key}={want}"
+    return None
 
 
 def _check(crit: str, view: dict[str, Any], f: dict[str, Any]) -> bool | None:
@@ -135,8 +183,8 @@ def evaluate(view: dict[str, Any], f: dict[str, Any]) -> tuple[list[str], list[s
     return ok, miss, mandatory_ok
 
 
-def match(view: dict[str, Any], f: dict[str, Any]) -> tuple[Match, bool]:
-    """(Match with score and taboos, mandatory criteria fulfilled)"""
+def match(view: dict[str, Any], f: dict[str, Any], gewichte: dict[str, int] | None = None) -> tuple[Match, bool]:
+    """(Match with score, taboos and weighted features, mandatory criteria fulfilled)"""
     ok, miss, mandatory_ok = evaluate(view, f)
     taboo = set(view.get("tabu_treffer") or ())
     # offered, but its meaning is a taboo (Französisch with "blank" as taboo): not a hit, a taboo
@@ -145,12 +193,25 @@ def match(view: dict[str, Any], f: dict[str, Any]) -> tuple[Match, bool]:
     miss = miss + turned
     mandatory_ok = mandatory_ok and not any(f.get(f"pflicht_{c}") for c in turned)
     blank = set(view.get("vorlieben_blank") or ())
+    gewichte = gewichte or {}
+    lower = {k.lower(): k for k in gewichte}
+    weighted = {c for c in ok + miss if (_criterion_feature(c, f) or "").lower() in lower}  # the weight replaces +1/-1
     score = 0
     for crit in ok:
-        score += 2 if CRITERIA[crit][1] == "vorliebe" and f.get(crit) in blank else 1
+        if crit not in weighted:
+            score += 2 if CRITERIA[crit][1] == "vorliebe" and f.get(crit) in blank else 1
     tabus = [c for c in miss if CRITERIA[c][1] == "vorliebe" and f.get(c) in taboo]
-    score -= len(miss) + len(tabus)
-    return Match(view["uid"], not miss, len(ok), len(ok) + len(miss), list(miss), tabus, score), mandatory_ok
+    score -= len([c for c in miss if c not in weighted]) + len([c for c in tabus if c not in weighted])
+    plus, minus = [], []
+    for feat, w in gewichte.items():
+        have = has_feature(view, feat)
+        if w > 0 and have:
+            score += w
+            plus.append(feat)
+        elif w < 0 and not have:
+            score += w
+            minus.append(feat)
+    return Match(view["uid"], not miss, len(ok), len(ok) + len(miss), list(miss), tabus, score, plus, minus), mandatory_ok
 
 
 def erfuellt(view: dict[str, Any], f: dict[str, Any]) -> bool:
@@ -195,22 +256,19 @@ def _sort_key(view: dict[str, Any], mode: str, today: date) -> tuple:
     return (view.get("distanz") is None, view.get("distanz") or 1e9)
 
 
-def select(views: list[dict[str, Any]], f: dict[str, Any], today: date) -> list[Match]:
+def select(views: list[dict[str, Any]], f: dict[str, Any], today: date,
+           gewichte: dict[str, int] | None = None) -> list[Match]:
     count = int(f.get("karten") or 7)
     mode = f.get("sortierung") or "entfernung"
     # the search shows what is still open: no "Interessant" or "Besucht" (own pages), "Uninteressant" only on request
     pool = [v for v in views if not v.get("interessant") and not v.get("besucht")
             and (not v.get("uninteressant") or f.get("auch_uninteressant"))]
-    exact, partial = [], []
+    # 2.14 (owner's decision): the points alone decide; a full match only wins a tie. Missing mandatory
+    # criteria still exclude a model.
+    found = []
     for v in pool:
-        m, mandatory_ok = match(v, f)
-        if m.exact:
-            exact.append((v, m))
-        elif mandatory_ok:
-            partial.append((v, m))
-    exact.sort(key=lambda vm: (not vm[0].get("interessant"), -vm[1].score) + _sort_key(vm[0], mode, today))
-    result = [m for _, m in exact[:count]]
-    if len(result) < count:
-        partial.sort(key=lambda vm: (not vm[0].get("interessant"), -vm[1].score) + _sort_key(vm[0], mode, today))
-        result += [m for _, m in partial[: count - len(result)]]
-    return result
+        m, mandatory_ok = match(v, f, gewichte)
+        if m.exact or mandatory_ok:
+            found.append((v, m))
+    found.sort(key=lambda vm: (not vm[0].get("interessant"), -vm[1].score, not vm[1].exact) + _sort_key(vm[0], mode, today))
+    return [m for _, m in found[:count]]

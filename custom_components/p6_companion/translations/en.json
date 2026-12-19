@@ -70,6 +70,16 @@
       "figur": {
         "title": "Figure",
         "description": "Bounds per level. Order: BMI from height and weight, then the site's statement, then dress size. Empty = open; both empty = not used."
+      },
+      "gewichtung": {
+        "title": "Weighting",
+        "description": "Features that move models up in the search. Bonus: +2 / +3 points if she has the feature, nothing otherwise. Penalty: −2 / −3 points if she lacks it, nothing otherwise. An offer she lists as taboo counts as lacking. If a weighted feature is also chosen in the search, the weight replaces its normal +1/−1. The points alone decide the order; required criteria still exclude.",
+        "data": {
+          "plus2": "Counts double (+2 if present)",
+          "plus3": "Counts triple (+3 if present)",
+          "minus2": "Double penalty (−2 if missing)",
+          "minus3": "Triple penalty (−3 if missing)"
+        }
       }
     },
     "error": {

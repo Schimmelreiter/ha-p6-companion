@@ -50,6 +50,7 @@ from .const import (
     NAME,
     OPT_FLARESOLVERR,
     OPT_FIGUR,
+    OPT_GEWICHTUNG,
     OPT_GENDER,
     OPT_VORLIEBEN,
     OPT_HIDDEN_CATS,
@@ -66,6 +67,7 @@ from .const import (
 )
 from .figur import DEFAULT_RANGES, LEVELS, UNUSED
 from .mapping import Replacements
+from .ranking import WEIGHT_LISTS
 from .schema import CATEGORY_ORDER, FIELDS, SIXPROFIS_CATALOG, category_rank
 from .sites import erobella, eronity, kaufmich, kinky, ladies, sixprofis
 
@@ -254,7 +256,7 @@ class P6CompanionOptionsFlow(OptionsFlow):
                 value = user_input.get(name)
                 ranges[level][idx] = float(value) if value not in (None, "") else None
             self._data[OPT_FIGUR] = ranges
-            return self.async_create_entry(data=self._data)
+            return await self.async_step_gewichtung()
         fields: dict[Any, Any] = {}
         for name, level, idx in self._figur_fields():
             value = current[level][idx]
@@ -263,6 +265,30 @@ class P6CompanionOptionsFlow(OptionsFlow):
                 0 if bmi else 20, 60 if bmi else 70, 0.1 if bmi else 1
             )
         return self.async_show_form(step_id="figur", data_schema=vol.Schema(fields))
+
+
+    async def async_step_gewichtung(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """2.14: features that count double/triple, and features whose absence costs double/triple."""
+        current = self._data.get(OPT_GEWICHTUNG) or self.config_entry.options.get(OPT_GEWICHTUNG) or {}
+        if user_input is not None:
+            self._data[OPT_GEWICHTUNG] = {k: list(user_input.get(k) or []) for k in WEIGHT_LISTS}
+            return self.async_create_entry(data=self._data)
+        coordinator, _ = self._ctx()
+        pairs = coordinator.weight_options() if coordinator else []
+        known = {v for v, _ in pairs}
+        for k in WEIGHT_LISTS:  # keep chosen features that the current data does not show
+            for feat in current.get(k) or []:
+                if feat not in known:
+                    known.add(feat)
+                    pairs.append((feat, coordinator.feature_label(feat) if coordinator else feat))
+        options = [SelectOptionDict(value=v, label=label) for v, label in pairs]
+        fields = {
+            vol.Optional(k, default=list(current.get(k) or [])): SelectSelector(
+                SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.DROPDOWN)
+            )
+            for k in WEIGHT_LISTS
+        }
+        return self.async_show_form(step_id="gewichtung", data_schema=vol.Schema(fields))
 
 
 class SearchSubentryFlow(ConfigSubentryFlow):

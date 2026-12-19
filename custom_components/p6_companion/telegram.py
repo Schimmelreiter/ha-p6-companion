@@ -314,7 +314,7 @@ class Menue:
             n = sum(1 for w in wanted if ranking.hat_vorliebe(view, w))
             if wanted and not n:
                 continue
-            m, _ = ranking.match(view, f)
+            m, _ = ranking.match(view, f, self.c.gewichte)
             out.append((view, m, marks, n))
         out.sort(key=lambda x: (-x[3], -x[1].score) + ranking._sort_key(x[0], mode, today))  # noqa: SLF001
         return [(v, m, c) for v, m, c, _ in out]

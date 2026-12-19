@@ -46,6 +46,7 @@ from .const import (
     DEFAULT_KATEGORIE,
     EXPORT_FILE,
     OPT_FIGUR,
+    OPT_GEWICHTUNG,
     OPT_FLARESOLVERR,
     OPT_GENDER,
     OPT_VORLIEBEN,
@@ -162,6 +163,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         self.gender = opts[OPT_GENDER] or None
         self.vorlieben_count = max(0, min(20, int(opts.get(OPT_VORLIEBEN) or 0)))
         self.figur_ranges = {**figur.DEFAULT_RANGES, **(opts.get(OPT_FIGUR) or {})}
+        self.gewichte = ranking.weights(opts.get(OPT_GEWICHTUNG))  # 2.14: features that count double/triple
         self.sites["kaufmich"].gender = self.gender
         self._profile_task: asyncio.Task | None = None
         self._hash_task: asyncio.Task | None = None
@@ -1336,7 +1338,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         views = [self.view(r) for r in self.models.values()
                  if (r.get("listed") or r.get("interessant") or r.get("besucht")) and not r.get("dublette_von")]
         wanted = [v for v in views if not v.get("ausgeschlossen") or v.get("interessant") or v.get("besucht")]
-        self.selection = ranking.select(wanted, self.filters, dt_util.now().date())
+        self.selection = ranking.select(wanted, self.filters, dt_util.now().date(), self.gewichte)
         values: dict[str, set[str]] = {}
         for v in views:
             for key, val in v["sedcard"].items():
@@ -1406,6 +1408,24 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
         if cat == TABUS:
             item = self.maps.km_taboo_text(item) or item
         return f"{cat}|{item}"
+
+    def feature_label(self, feat: str) -> str:
+        """Display text of a weighted feature ("Kategorie|Eintrag" or "feld=Wert")."""
+        repl = self.maps.replace
+        if "|" in feat:
+            cat, item = feat.split("|", 1)
+            return f"{repl.item(item)} ({repl.category(cat)})"
+        key, _, value = feat.partition("=")
+        return f"{repl.field_label(key)}: {repl.value(value)}"
+
+    def weight_options(self) -> list[tuple[str, str]]:
+        """2.14: choices of the weighting lists – offers and profile values present in the data."""
+        out = list(self.vorlieben_values())
+        for key, (_, typ) in FIELDS.items():
+            if typ not in ("str", "list") or key in ("geschlecht", "figur") or key in self.hidden_fields:
+                continue
+            out += [(f"{key}={v}", self.feature_label(f"{key}={v}")) for v in self.option_values(key)]
+        return out
 
     def item_universe(self) -> dict[str, list[str]]:
         """All known entries per category (6profis catalog + mappings + seen)."""
