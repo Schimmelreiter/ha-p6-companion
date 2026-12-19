@@ -1421,6 +1421,7 @@ class P6CompanionCoordinator(DataUpdateCoordinator[None]):
     def weight_options(self) -> list[tuple[str, str]]:
         """2.14: choices of the weighting lists – offers and profile values present in the data."""
         out = list(self.vorlieben_values())
+        out += [(f"figur={lv}", self.feature_label(f"figur={lv}")) for lv in figur.LEVELS]  # 2.14.1
         for key, (_, typ) in FIELDS.items():
             if typ not in ("str", "list") or key in ("geschlecht", "figur") or key in self.hidden_fields:
                 continue

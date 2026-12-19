@@ -77,6 +77,8 @@ def has_feature(view: dict[str, Any], feat: str) -> bool:
     key, _, want = feat.partition("=")
     if not want:
         return False
+    if key == "figur":  # the computed level (BMI/dress size), not the self-description
+        return str(view.get("figur") or "").lower() == want.lower()
     hits = (view.get("treffer") or {}).get(key)
     if hits is not None:  # values with their umbrella terms (gruppen.yaml), lower case
         return want.lower() in hits

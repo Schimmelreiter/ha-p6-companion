@@ -69,3 +69,12 @@ def test_full_match_wins_tie_and_mandatory_excludes() -> None:
     assert [m.uid for m in ranking.select([a, b], f, TODAY, {ANAL: 2})] == ["b", "a"]
     f["pflicht_entfernung"] = True
     assert [m.uid for m in ranking.select([a, b], f, TODAY, {ANAL: 3})] == ["b"]
+
+
+def test_figur_level() -> None:
+    """2.14.1: the computed body type level can be weighted."""
+    v = _v("a", figur="Mollig", sedcard={"figur": "kurvig"})
+    assert ranking.has_feature(v, "figur=Mollig")
+    assert not ranking.has_feature(v, "figur=Schlank")
+    m, _ = ranking.match(v, {}, {"figur=Mollig": 3, "figur=Dick": -2})
+    assert (m.score, m.plus, m.minus) == (1, ["figur=Mollig"], ["figur=Dick"])
